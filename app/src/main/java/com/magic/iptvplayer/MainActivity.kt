@@ -31,6 +31,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
+import androidx.compose.runtime.mutableStateOf
 
 private val Background = Color(0xFF050816)
 private val Panel = Color(0xFF101A35)
@@ -833,3 +836,48 @@ private fun extractAttribute(
 
     return regex.find(line)?.groupValues?.get(1) ?: ""
 }
+
+@Composable
+fun PlaylistInput(
+    onAdd: (String) -> Unit
+) {
+    var url by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            "ADD M3U PLAYLIST",
+            color = Color.White,
+            fontSize = 25.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            label = { Text("M3U / M3U8 URL") },
+            placeholder = {
+                Text("http://server.com/playlist.m3u8")
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Button(
+            onClick = {
+                if (url.startsWith("http://") ||
+                    url.startsWith("https://")) {
+                    onAdd(url.trim())
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("ADD PLAYLIST")
+        }
+    }
+}
+
