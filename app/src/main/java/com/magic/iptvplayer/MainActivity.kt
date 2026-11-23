@@ -98,7 +98,7 @@ private fun MagicPlayerApp() {
     var isLoading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var searchText by rememberSaveable { mutableStateOf("") }
-    var selectedGroup by rememberSaveable { mutableStateOf("All") }
+    var selectedGroupState by rememberSaveable { mutableStateOf("All") }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
     var playerError by remember { mutableStateOf("") }
 
@@ -138,7 +138,7 @@ private fun MagicPlayerApp() {
                     channels = parsed
                     playlistUrl = url.trim()
                     prefs.edit().putString(KEY_PLAYLIST_URL, playlistUrl).apply()
-                    selectedGroup = "All"
+                    selectedGroupState = "All"
                     searchText = ""
                     page = "Live TV"
                     message = "Playlist пайваст шуд: ${parsed.size} канал."
@@ -205,7 +205,7 @@ private fun MagicPlayerApp() {
                     onClick = {
                         page = if (item == "M3U Playlist") "M3U" else item
                         if (item == "Live TV" || item == "Movies" || item == "Series" || item == "Favorites") {
-                            selectedGroup = "All"
+                            selectedGroupState = "All"
                             searchText = ""
                         }
                     }
@@ -268,8 +268,8 @@ private fun MagicPlayerApp() {
                         allChannels = pageChannels,
                         searchText = searchText,
                         onSearchChange = { searchText = it },
-                        selectedGroup = selectedGroup,
-                        onGroupChange = { selectedGroup = it },
+                        selectedGroup = selectedGroupState,
+                        onGroupChange = { newGroup -> selectedGroupState = newGroup },
                         favorites = favorites,
                         onFavorite = { channel ->
                             val updated = if (favorites.contains(channel.url)) {
