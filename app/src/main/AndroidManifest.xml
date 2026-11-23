@@ -8,6 +8,7 @@
         android:allowBackup="false"
         android:label="IPTV MAGIC PLAYER"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
             android:name=".MainActivity"
