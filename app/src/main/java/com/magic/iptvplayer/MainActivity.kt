@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,6 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -100,6 +110,7 @@ private fun MagicPlayerApp() {
     var searchText by rememberSaveable { mutableStateOf("") }
     var selectedGroupState by rememberSaveable { mutableStateOf("All") }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
+    var playerChannels by remember { mutableStateOf<List<Channel>>(emptyList()) }
     var playerError by remember { mutableStateOf("") }
 
     val player = remember {
@@ -152,6 +163,12 @@ private fun MagicPlayerApp() {
     }
 
     fun playChannel(channel: Channel) {
+        playerChannels = when (page) {
+            "Movies" -> channels.filter { isMovie(it) }
+            "Series" -> channels.filter { isSeries(it) }
+            "Favorites" -> channels.filter { favorites.contains(it.url) }
+            else -> channels.filterNot { isMovie(it) || isSeries(it) }
+        }
         selectedChannel = channel
         playerError = ""
         player.stop()
@@ -179,6 +196,16 @@ private fun MagicPlayerApp() {
 
     val menu = listOf("Home", "Live TV", "Movies", "Series", "Favorites", "EPG", "M3U Playlist", "Settings")
 
+    if (page == "Player") {
+        PlayerPage(
+            channel = selectedChannel,
+            channels = playerChannels,
+            player = player,
+            error = playerError,
+            onPlayChannel = ::playChannel,
+            onBack = { page = "Live TV"; player.pause() }
+        )
+    } else {
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -283,13 +310,6 @@ private fun MagicPlayerApp() {
                     )
                 }
 
-                "Player" -> PlayerPage(
-                    channel = selectedChannel,
-                    player = player,
-                    error = playerError,
-                    onBack = { page = "Live TV"; player.pause() }
-                )
-
                 "EPG" -> EpgPage()
 
                 "Settings" -> SettingsPage(
@@ -310,6 +330,8 @@ private fun MagicPlayerApp() {
             }
         }
     }
+    }
+
 }
 
 @Composable
@@ -544,39 +566,216 @@ private fun ChannelItem(
 @Composable
 private fun PlayerPage(
     channel: Channel?,
+    channels: List<Channel>,
     player: ExoPlayer,
     error: String,
+    onPlayChannel: (Channel) -> Unit,
     onBack: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    var drawerOpen by remember { mutableStateOf(false) }
+    val initialIndex = channels.indexOfFirst { it.url == channel?.url }.coerceAtLeast(0)
+    var highlightedIndex by remember(channel?.url, channels) {
+        mutableIntStateOf(initialIndex)
+    }
+    val rootFocusRequester = remember { FocusRequester() }
+    val channelListState = rememberLazyListState()
+
+    LaunchedEffect(drawerOpen, highlightedIndex) {
+        if (drawerOpen && channels.isNotEmpty()) {
+            channelListState.animateScrollToItem(highlightedIndex)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        rootFocusRequester.requestFocus()
+    }
+
+    BackHandler {
+        if (drawerOpen) {
+            drawerOpen = false
+        } else {
+            onBack()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(rootFocusRequester)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) {
+                    false
+                } else {
+                    when (event.key) {
+                        Key.DirectionLeft -> {
+                            drawerOpen = true
+                            true
+                        }
+                        Key.DirectionRight -> {
+                            if (drawerOpen) {
+                                drawerOpen = false
+                                true
+                            } else false
+                        }
+                        Key.Back, Key.Escape -> {
+                            if (drawerOpen) {
+                                drawerOpen = false
+                            } else {
+                                onBack()
+                            }
+                            true
+                        }
+                        Key.DirectionUp -> {
+                            if (drawerOpen && channels.isNotEmpty()) {
+                                highlightedIndex = (highlightedIndex - 1).coerceAtLeast(0)
+                                true
+                            } else false
+                        }
+                        Key.DirectionDown -> {
+                            if (drawerOpen && channels.isNotEmpty()) {
+                                highlightedIndex = (highlightedIndex + 1).coerceAtMost(channels.lastIndex)
+                                true
+                            } else false
+                        }
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                            if (drawerOpen && channels.isNotEmpty()) {
+                                channels.getOrNull(highlightedIndex)?.let(onPlayChannel)
+                                drawerOpen = false
+                                true
+                            } else false
+                        }
+                        else -> false
+                    }
+                }
+            }
+            .focusable()
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    this.player = player
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                }
+            },
+            update = {
+                it.player = player
+                it.useController = false
+                it.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent)
+                    )
+                )
+                .padding(horizontal = 22.dp, vertical = 18.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(channel?.name ?: "PLAYER", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            ActionButton("BACK TO CHANNELS", onBack, secondary = true)
+            Column {
+                Text(
+                    channel?.name ?: "MAGIC PLAYER",
+                    color = Color.White,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text("← Барои рӯйхати каналҳо", color = Muted, fontSize = 11.sp)
+            }
+            ActionButton("BACK", onBack, secondary = true)
         }
-        Spacer(Modifier.height(10.dp))
-AndroidView(
-    factory = { ctx ->
-        PlayerView(ctx).apply {
-            this.player = player
-            useController = true
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
+
+        if (error.isNotBlank()) {
+            Text(
+                error,
+                color = Color(0xFFFF8585),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                    .padding(10.dp)
             )
         }
-    },
-    update = { it.player = player },
-    modifier = Modifier.fillMaxWidth()
-        .weight(1f)
-        .clip(RoundedCornerShape(14.dp))
-)
-        if (error.isNotBlank()) {
-            Text(error, color = Color(0xFFFF8585), modifier = Modifier.padding(8.dp))
+
+        if (drawerOpen) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(390.dp)
+                    .align(Alignment.CenterStart)
+                    .background(Color(0xF20A1228))
+                    .border(1.dp, AppBlue.copy(alpha = 0.8f))
+                    .padding(14.dp)
+            ) {
+                Text(
+                    "КАНАЛҲО • ${channels.size}",
+                    color = AppBlue,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text("↑ ↓ интихоб кунед  •  OK пахш кунед", color = Muted, fontSize = 11.sp)
+                Spacer(Modifier.height(12.dp))
+                LazyColumn(
+                    state = channelListState,
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    itemsIndexed(channels, key = { _, item -> item.url }) { index, item ->
+                        val isCurrent = item.url == channel?.url
+                        val isHighlighted = index == highlightedIndex
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(
+                                    when {
+                                        isHighlighted -> Color(0xFF164477)
+                                        isCurrent -> Color(0xFF142747)
+                                        else -> Color.Transparent
+                                    }
+                                )
+                                .border(
+                                    if (isHighlighted) 2.dp else 1.dp,
+                                    if (isHighlighted) AppBlue else Color(0xFF263454),
+                                    RoundedCornerShape(9.dp)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                if (isCurrent) "▶" else "•",
+                                color = AppBlue,
+                                fontSize = 13.sp
+                            )
+                            Spacer(Modifier.width(9.dp))
+                            Text(
+                                item.name,
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = if (isHighlighted || isCurrent) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("← / BACK — пӯшидани рӯйхат", color = Muted, fontSize = 10.sp)
+            }
         }
     }
 }
