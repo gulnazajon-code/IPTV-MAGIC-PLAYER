@@ -558,21 +558,23 @@ private fun PlayerPage(
             ActionButton("BACK TO CHANNELS", onBack, secondary = true)
         }
         Spacer(Modifier.height(10.dp))
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    player = player
-                    useController = true
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                }
-            },
-            update = { it.player = player },
-            modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp))
-        )
+AndroidView(
+    factory = { ctx ->
+        PlayerView(ctx).apply {
+            this.player = player
+            useController = true
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+    },
+    update = { it.player = player },
+    modifier = Modifier.fillMaxWidth()
+        .weight(1f)
+        .clip(RoundedCornerShape(14.dp))
+)
         if (error.isNotBlank()) {
             Text(error, color = Color(0xFFFF8585), modifier = Modifier.padding(8.dp))
         }
@@ -684,20 +686,47 @@ private fun ActionButton(
     secondary: Boolean = false,
     enabled: Boolean = true
 ) {
-    Box(
-        modifier = Modifier.clip(RoundedCornerShape(11.dp))
-            .background(
-                if (!enabled) AppPanel
-                else if (secondary) Brush.horizontalGradient(listOf(Color(0xFF24365D), Color(0xFF34215D)))
-                else Brush.horizontalGradient(listOf(AppBlue, AppPurple))
+    val buttonBrush = when {
+        !enabled -> Brush.horizontalGradient(
+            listOf(AppPanel, AppPanel)
+        )
+        secondary -> Brush.horizontalGradient(
+            listOf(
+                Color(0xFF24365D),
+                Color(0xFF34215D)
             )
-            .border(1.dp, if (enabled) AppBlue else Color(0xFF405276), RoundedCornerShape(11.dp))
-            .clickable(enabled = enabled, onClick = onClick)
+        )
+        else -> Brush.horizontalGradient(
+            listOf(AppBlue, AppPurple)
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(11.dp))
+            .background(brush = buttonBrush)
+            .border(
+                1.dp,
+                if (enabled) AppBlue else Color(0xFF405276),
+                RoundedCornerShape(11.dp)
+            )
+            .clickable(
+                enabled = enabled,
+                onClick = onClick
+            )
             .focusable(enabled = enabled)
-            .padding(horizontal = 17.dp, vertical = 13.dp),
+            .padding(
+                horizontal = 17.dp,
+                vertical = 13.dp
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = if (enabled) Color.White else Muted, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(
+            text,
+            color = if (enabled) Color.White else Muted,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp
+        )
     }
 }
 
