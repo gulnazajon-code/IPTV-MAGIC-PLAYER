@@ -135,7 +135,7 @@ private fun MagicPlayerApp() {
     var playQueue by remember { mutableStateOf<List<Channel>>(emptyList()) }
     var playerError by remember { mutableStateOf("") }
     var programs by remember { mutableStateOf<List<Program>>(emptyList()) }
-    var epgMessage by remember { mutableStateOf("EPG source ??????? ?????????") }
+    var epgMessage by remember { mutableStateOf("EPG source интихоб нашудааст") }
     var showAdd by remember { mutableStateOf(false) }
     var editingSource by remember { mutableStateOf<PlaylistSource?>(null) }
     var archiveChannel by remember { mutableStateOf<Channel?>(null) }
@@ -179,31 +179,31 @@ private fun MagicPlayerApp() {
                         else -> loadM3u(source.url, source.id)
                     }
                 }
-                require(loaded.isNotEmpty()) { "??? Playlist ???? ????? ??? ?????." }
+                require(loaded.isNotEmpty()) { "Дар Playlist ягон канал ёфт нашуд." }
                 channels = loaded
                 currentSourceId = source.id
                 group = "All"; search = ""
-                message = "${source.name}: ${loaded.size} ????? ??? ???."
+                message = "${source.name}: ${loaded.size} канал бор шуд."
                 page = "Live TV"
-            } catch (e: Exception) { message = e.message ?: "Playlist ??? ?????." }
+            } catch (e: Exception) { message = e.message ?: "Playlist бор нашуд." }
             finally { loading = false }
         }
     }
     fun loadEpg() {
         val src = sources.firstOrNull { it.id == currentSourceId } ?: sources.firstOrNull()
-        if (src == null || src.epgUrl.isBlank()) { epgMessage = "??? ????????? Playlist XMLTV URL ????? ?????."; return }
+        if (src == null || src.epgUrl.isBlank()) { epgMessage = "Дар танзимоти Playlist XMLTV URL илова кунед."; return }
         scope.launch {
             loading = true
             try {
                 programs = withContext(Dispatchers.IO) { loadXmlTv(src.epgUrl) }
-                epgMessage = "${programs.size} ??????? ?? XMLTV ??? ???."
-            } catch (e: Exception) { epgMessage = e.message ?: "EPG ??? ?????." }
+                epgMessage = "${programs.size} барнома аз XMLTV бор шуд."
+            } catch (e: Exception) { epgMessage = e.message ?: "EPG бор нашуд." }
             finally { loading = false }
         }
     }
     fun playArchive(channel: Channel, dateText: String) {
         val archiveUrl = buildCatchupUrl(channel, dateText)
-        if (archiveUrl.isNullOrBlank()) { message = "?? ????? Catch-up ??????? ? ??????? ?? ?? ?????? ????????? ?????? ?????????."; return }
+        if (archiveUrl.isNullOrBlank()) { message = "Ин канал Catch-up надорад ё формати он аз ?ониби провайдер муайян нашудааст."; return }
         play(channel.copy(url = archiveUrl), playQueue)
     }
 
@@ -211,10 +211,29 @@ private fun MagicPlayerApp() {
         if (channels.isEmpty() && sources.isNotEmpty()) loadSource(sources.first())
     }
 
-    val filePicker = r92niPhiXyTfhKKzMV5xjM8W1cAd8GN13p(ActivityResultContracts.OpenDocument()) { uri ->
+    val filePicker = r92niPhiXyTfhKKzMV5xjM8W1cAd8GN13p(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
         if (uri != null) {
-            try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
-            val src = PlaylistSource(name = uri.lastPathSegment?.substringAfterLast('/') ?: "Local playlist", type = "FILE", localUri = uri.toString())
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: SecurityException) {
+                // Some document providers do not support persistable permissions.
+            }
+
+            val playlistName = uri.lastPathSegment
+                ?.substringAfterLast('/')
+                ?.ifBlank { null }
+                ?: "Local playlist"
+
+            val src = PlaylistSource(
+                name = playlistName,
+                type = "FILE",
+                localUri = uri.toString()
+            )
             saveSources(sources + src)
             loadSource(src)
         }
@@ -263,14 +282,14 @@ private fun MagicPlayerApp() {
                             onPlay = { c ->
                                 if (c.kind == "SERIES") {
                                     val source = sources.firstOrNull { it.id == c.sourceId }
-                                    if (source == null) message = "Xtream source ??? ?????."
+                                    if (source == null) message = "Xtream source ёфт нашуд."
                                     else scope.launch {
                                         loading = true
                                         try {
                                             seriesEpisodes = withContext(Dispatchers.IO) { loadXtreamSeriesEpisodes(source, c.streamId) }
-                                            if (seriesEpisodes.isEmpty()) message = "????? ?? ?????? episode ??? ?????."
+                                            if (seriesEpisodes.isEmpty()) message = "Барои ин сериал episode ёфт нашуд."
                                             else { page = "Series Episodes"; search = ""; group = "All" }
-                                        } catch (e: Exception) { message = e.message ?: "Series ??? ?????." }
+                                        } catch (e: Exception) { message = e.message ?: "Series бор нашуд." }
                                         finally { loading = false }
                                     }
                                 } else play(c, list)
@@ -298,7 +317,7 @@ private fun MagicPlayerApp() {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(archiveChannel?.name ?: "", color = Muted)
                     OutlinedTextField(value = archiveDate, onValueChange = { archiveDate = it }, label = { Text("YYYY-MM-DD HH:mm") }, singleLine = true)
-                    Text("??????? ????? ?? ????????? ??????? ???.", color = Muted, fontSize = 11.sp)
+                    Text("Формати архив аз провайдер вобаста аст.", color = Muted, fontSize = 11.sp)
                 }
             }, confirmButton = { TextButton(onClick = { archiveChannel?.let { playArchive(it, archiveDate) }; archiveChannel = null }) { Text("PLAY ARCHIVE") } },
             dismissButton = { TextButton(onClick = { archiveChannel = null }) { Text("CANCEL") } })
@@ -316,7 +335,7 @@ private fun MagicPlayerApp() {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Action("OPEN LIVE TV", onLive); Action("PLAYLIST MANAGER", onPlaylist, true); Action("RELOAD", onReload, true) }
             }
         }
-        Text(message.ifBlank { "??????? ??????? Playlist ????? ????." }, color = Muted)
+        Text(message.ifBlank { "Пайваст кардани Playlist барои о?оз." }, color = Muted)
     }
 }
 
@@ -328,7 +347,7 @@ private fun MagicPlayerApp() {
         }
         if (message.isNotBlank()) Text(message, color = Cyan)
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
-        if (sources.isEmpty()) Empty("NO PLAYLISTS", "M3U URL, Xtream Codes ? ????? M3U ????? ?????.")
+        if (sources.isEmpty()) Empty("NO PLAYLISTS", "M3U URL, Xtream Codes ё файли M3U илова кунед.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(sources, key = { it.id }) { src ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).border(1.dp, Color(0xFF293957), RoundedCornerShape(12.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -375,7 +394,7 @@ private fun MagicPlayerApp() {
         Field(search, onSearch, "Search channels")
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { groups.take(8).forEach { FilterChip(selected = group == it, onClick = { onGroup(it) }, label = { Text(it, maxLines = 1) }) } }
-        if (filtered.isEmpty()) Empty("NO CHANNEL FOUND", "Playlist ? ????????? ??????.")
+        if (filtered.isEmpty()) Empty("NO CHANNEL FOUND", "Playlist ё ?усту??ро сан?ед.")
         else LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
             items(filtered, key = { it.sourceId + it.url }) { c ->
                 var focused by remember { mutableStateOf(false) }
@@ -411,13 +430,13 @@ private fun MagicPlayerApp() {
     }.focusable()) {
         AndroidView(factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT; layoutParams = ViewGroup.LayoutParams(-1, -1) } }, update = { it.player = player; it.useController = true }, modifier = Modifier.fillMaxSize())
         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Black.copy(.75f), Color.Transparent))).padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column { Text(channel?.name ?: "MAGIC PLAYER", color = Color.White, fontWeight = FontWeight.Bold); Text("? ??????? ??????? • LEFT ????? ???????", color = Muted, fontSize = 10.sp) }
+            Column { Text(channel?.name ?: "MAGIC PLAYER", color = Color.White, fontWeight = FontWeight.Bold); Text("< р?йхати канал?о • LEFT барои канал?о", color = Muted, fontSize = 10.sp) }
             Action("BACK", onBack, true)
         }
         if (error.isNotBlank()) Text(error, Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(.75f)).padding(10.dp), color = Color(0xFFFF8585))
         if (drawer) Column(Modifier.fillMaxHeight().width(360.dp).align(Alignment.CenterStart).background(Color(0xF20A1228)).border(1.dp, Cyan).padding(12.dp)) {
             Text("CHANNELS • ${channels.size}", color = Cyan, fontWeight = FontWeight.Black)
-            Text("? ? ??????? • OK ???? ?????", color = Muted, fontSize = 10.sp)
+            Text("^ v интихоб • OK пахш кунед", color = Muted, fontSize = 10.sp)
             LazyColumn(Modifier.weight(1f), state = listState, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 itemsIndexed(channels) { i, c ->
                     Row(Modifier.fillMaxWidth().background(if (i == index) Color(0xFF164477) else Color.Transparent).border(if (i == index) 2.dp else 0.dp, if (i == index) Cyan else Color.Transparent, RoundedCornerShape(7.dp)).clickable { index = i; onPlay(c); drawer = false }.padding(9.dp)) { Text(if (c.url == channel?.url) "? " else "  ", color = Cyan); Text(c.name, color = Color.White, maxLines = 1) }
@@ -443,7 +462,7 @@ private fun MagicPlayerApp() {
         Text("SETTINGS", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
         Info("Saved playlists", sourceCount.toString()); Info("Loaded channels", channelCount.toString()); Info("Favorites", favCount.toString()); Info("Active source", current.ifBlank { "Not selected" })
         Action(if (loading) "LOADING..." else "RELOAD ACTIVE PLAYLIST", onReload, enabled = !loading)
-        Text("???????? Xtream ??? SharedPreferences-? ??????? ????? ????? ????????. ????? ????? ???????? ??????????? ????????? ?? backend-? ??? ?????? ???????.", color = Muted, fontSize = 11.sp)
+        Text("Парол?ои Xtream дар SharedPreferences-и барнома ниго? дошта мешаванд. Барои нашри ти?орат? рамзгузории ниго?дор? ва backend-и амн тавсия мешавад.", color = Muted, fontSize = 11.sp)
     }
 }
 
@@ -471,16 +490,16 @@ private fun readSources(prefs: android.content.SharedPreferences): List<Playlist
 } catch (_: Exception) { emptyList() }
 
 private fun loadM3u(address: String, sourceId: String): List<Channel> {
-    require(address.startsWith("http://", true) || address.startsWith("https://", true)) { "M3U URL ???? ?? http:// ? https:// ???? ?????." }
+    require(address.startsWith("http://", true) || address.startsWith("https://", true)) { "M3U URL бояд бо http:// ё https:// о?оз шавад." }
     val conn = (URL(address).openConnection() as HttpURLConnection).apply { connectTimeout = 20000; readTimeout = 45000; instanceFollowRedirects = true; setRequestProperty("User-Agent", "IPTV-MAGIC-PLAYER/2.0"); setRequestProperty("Accept", "*/*") }
     try { val status = conn.responseCode; if (status !in 200..299) error("HTTP error: $status"); return parseM3u(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }, address, sourceId) } finally { conn.disconnect() }
 }
 private fun loadM3uFromUri(context: Context, uri: Uri, sourceId: String): List<Channel> = context.contentResolver.openInputStream(uri)?.use { parseM3u(it.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }, uri.toString(), sourceId) } ?: emptyList()
 
 private fun parseM3u(text: String, base: String, sourceId: String): List<Channel> {
-    require(text.length <= 35_000_000) { "Playlist ?? ??? ????? ???." }
+    require(text.length <= 35_000_000) { "Playlist аз ?ад калон аст." }
     val clean = text.trimStart().removePrefix("\uFEFF")
-    require(clean.startsWith("#EXTM3U", true)) { "?? ???? M3U ????." }
+    require(clean.startsWith("#EXTM3U", true)) { "Ин файл M3U нест." }
     if (clean.contains("#EXT-X-", true)) return listOf(Channel(base.substringAfterLast('/').ifBlank { "Live stream" }, base, "Live TV", sourceId = sourceId))
     val result = mutableListOf<Channel>(); var name = ""; var group = "Other"; var logo = ""; var tvg = ""; var catchup = ""; var catchupSource = ""
     clean.lineSequence().forEach { raw -> val line = raw.trim(); when {
@@ -492,8 +511,8 @@ private fun parseM3u(text: String, base: String, sourceId: String): List<Channel
 private fun classifyM3uKind(name: String, group: String): String {
     val value = "$name $group".lowercase(Locale.ROOT)
     return when {
-        listOf("movie", "movies", "vod", "film", "films", "????", "?????", "??????").any { value.contains(it) } -> "VOD"
-        listOf("series", "serial", "??????", "???????", "tv show").any { value.contains(it) } -> "SERIES"
+        listOf("movie", "movies", "vod", "film", "films", "кино", "фильм", "фильмы").any { value.contains(it) } -> "VOD"
+        listOf("series", "serial", "сериал", "сериалы", "tv show").any { value.contains(it) } -> "SERIES"
         else -> "LIVE"
     }
 }
@@ -501,7 +520,7 @@ private fun attr(line: String, key: String): String { val m = Regex("(?:^|\\s)${
 
 private fun loadXtream(src: PlaylistSource): List<Channel> {
     val base = src.url.trim().trimEnd('/')
-    require(base.startsWith("http://", true) || base.startsWith("https://", true)) { "Server URL ???????? ???." }
+    require(base.startsWith("http://", true) || base.startsWith("https://", true)) { "Server URL нодуруст аст." }
     val auth = "username=${enc(src.username)}&password=${enc(src.password)}"
     val liveCats = jsonArray("$base/player_api.php?$auth&action=get_live_categories")
     val live = jsonArray("$base/player_api.php?$auth&action=get_live_streams")
@@ -558,7 +577,7 @@ private fun buildCatchupUrl(c: Channel, dateText: String): String? {
 }
 
 private fun loadXmlTv(address: String): List<Program> {
-    require(address.startsWith("http://", true) || address.startsWith("https://", true)) { "XMLTV URL ???? HTTP ? HTTPS ?????." }
+    require(address.startsWith("http://", true) || address.startsWith("https://", true)) { "XMLTV URL бояд HTTP ё HTTPS бошад." }
     val conn = (URL(address).openConnection() as HttpURLConnection).apply { connectTimeout = 20000; readTimeout = 60000 }
     try {
         if (conn.responseCode !in 200..299) error("XMLTV HTTP ${conn.responseCode}")
