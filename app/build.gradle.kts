@@ -1,49 +1,23 @@
-
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-}
-
+plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
-    namespace = "com.magic.iptvplayer"
-    compileSdk = 35
-
-    defaultConfig {
-        applicationId = "com.magic.iptvplayer"
-        minSdk = 23
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+    namespace = "app.iptv"
+    compileSdk = 34
+    defaultConfig { applicationId = "app.iptv"; minSdk = 21; targetSdk = 34; versionCode = 23; versionName = "2.4.2"; manifestPlaceholders["appLabel"] = "LiteTV" }
+    // "dev" = the Apple TV redesign test build: its own app id and name, so it installs next to the normal LiteTV
+    buildTypes {
+        create("dev") {
+            initWith(getByName("release")); applicationIdSuffix = ".dev"; versionNameSuffix = "-dev"
+            manifestPlaceholders["appLabel"] = "LiteTV Dev"; matchingFallbacks += listOf("release")
+        }
     }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_1_8; targetCompatibility = JavaVersion.VERSION_1_8 }
+    kotlinOptions { jvmTarget = "1.8" }
 
-    buildFeatures {
-        compose = true
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 }
-
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.04.01"))
-
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-
-    implementation("androidx.media3:media3-exoplayer:1.6.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.6.1")
-    implementation("androidx.media3:media3-ui:1.6.1")
-
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("androidx.media3:media3-exoplayer:1.3.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.3.1")
+    implementation("androidx.media3:media3-ui:1.3.1")
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("androidx.core:core:1.13.1")
 }
