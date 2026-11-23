@@ -266,21 +266,23 @@ private fun MagicHomeScreen() {
 
                         Spacer(Modifier.height(12.dp))
 
-                        AndroidView(
-                            factory = { ctx ->
-                                PlayerView(ctx).apply {
-                                    player = player
-                                    useController = true
-                                }
-                            },
-                            update = {
-                                it.player = player
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                        )
+                        
+AndroidView(
+    factory = { ctx ->
+        PlayerView(ctx).also { view ->
+            view.setPlayer(player)
+            view.useController = true
+        }
+    },
+    update = { view ->
+        view.setPlayer(player)
+    },
+    modifier = Modifier
+        .fillMaxWidth()
+        .weight(1f)
+        .clip(RoundedCornerShape(14.dp))
+)
+
                     }
                 }
 
