@@ -1082,19 +1082,35 @@ class MainActivity : Activity() {
     }
 
     fun pickPlaylistFile() {
-        try {
-            val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+        val mimeTypes = arrayOf(
+            "audio/x-mpegurl", "application/vnd.apple.mpegurl", "application/x-mpegURL",
+            "text/plain", "application/octet-stream"
+        )
+        // Android TV firmware may not provide DocumentsUI. Try available picker handlers.
+        val candidates = listOf(
+            android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(android.content.Intent.CATEGORY_OPENABLE)
                 type = "*/*"
-                putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf(
-                    "audio/x-mpegurl", "application/vnd.apple.mpegurl", "application/x-mpegURL",
-                    "text/plain", "application/octet-stream"
-                ))
+                putExtra(android.content.Intent.EXTRA_MIME_TYPES, mimeTypes)
+            },
+            android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply {
+                addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(android.content.Intent.EXTRA_MIME_TYPES, mimeTypes)
+            },
+            android.content.Intent(android.content.Intent.ACTION_PICK).apply {
+                type = "*/*"
             }
-            startActivityForResult(intent, USB_PLAYLIST_REQUEST)
-        } catch (e: Exception) {
-            flash("Could not open USB file picker: ${e.message ?: "error"}", 4000)
+        )
+        for (intent in candidates) {
+            try {
+                if (intent.resolveActivity(packageManager) != null) {
+                    startActivityForResult(intent, USB_PLAYLIST_REQUEST)
+                    return
+                }
+            } catch (_: Exception) { }
         }
+        flash("No file manager found. Install or enable a Files app on this TV, then retry USB import.", 6500)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
