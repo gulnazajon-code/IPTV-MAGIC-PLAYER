@@ -131,14 +131,16 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     fun tsz(sz: Float) = sz * U * fs
     fun tw(s: String, sz: Float, w: Int = 400): Float { tp.textSize = tsz(sz); tp.typeface = face(w); return tp.measureText(s) }
     // text whose vertical centre is cy; accent = theme accent (the New Year gold is a shader)
-    fun txt(c: Canvas, s: String, x: Float, cy: Float, maxW: Float, sz: Float, color: Int, w: Int = 400, align: Paint.Align = Paint.Align.LEFT, accent: Boolean = false) {
+    fun txt(c: Canvas, s0: String, x: Float, cy: Float, maxW: Float, sz: Float, color: Int, w: Int = 400, align: Paint.Align = Paint.Align.LEFT, accent: Boolean = false) {
+        val s = a.tr(s0)
         tp.textSize = tsz(sz); tp.typeface = face(w); tp.textAlign = align
         if (accent) accentPaint(tp) else { tp.shader = null; tp.color = color }
         c.drawText(TextUtils.ellipsize(s, tp, maxOf(1f, maxW), TextUtils.TruncateAt.END).toString(), x, cy + tsz(sz) * 0.36f, tp)
         tp.shader = null
     }
     // like txt, but the selected item scrolls sideways (after 1 s without moving) when the text is too long
-    fun stxt(c: Canvas, s: String, x: Float, cy: Float, maxW: Float, sz: Float, color: Int, w: Int, sel: Boolean) {
+    fun stxt(c: Canvas, s0: String, x: Float, cy: Float, maxW: Float, sz: Float, color: Int, w: Int, sel: Boolean) {
+        val s = a.tr(s0)
         val tw = tw(s, sz, w)
         if (!sel || tw <= maxW) { txt(c, s, x, cy, maxW, sz, color, w); return }
         val el = SystemClock.uptimeMillis() - selSince - 1000; val over = tw - maxW
