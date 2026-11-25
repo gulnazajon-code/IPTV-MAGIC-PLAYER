@@ -153,25 +153,65 @@ fun MainActivity.checkPlaylists() {
 }
 
 fun MainActivity.parseM3u(lines: Sequence<String>): List<Ch> {
-    val out = ArrayList<Ch>(); val re = Regex("([\\w-]+)=\"([^\"]*)\"")
+    val out = ArrayList<Ch>()
+
+    // IPTV providers are not consistent: attributes may use double quotes,
+    // single quotes, spaces around "=", or (less commonly) no quotes.
+    val attrRe = Regex("""([A-Za-z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]*))""")
+
+    fun attrs(line: String): Map<String, String> =
+        attrRe.findAll(line).associate { m ->
+            val value = (2..4).firstNotNullOfOrNull { i ->
+                m.groupValues[i].takeIf { it.isNotEmpty() }
+            } ?: ""
+            m.groupValues[1].lowercase() to value
+        }
+
+    // Find the first comma outside quoted attributes. Channel titles themselves
+    // may contain commas, so everything after this separator belongs to the title.
+    fun titleFromExtinf(line: String): String {
+        var quote: Char? = null
+        for (i in line.indices) {
+            val ch = line[i]
+            if (quote == null && (ch == '"' || ch == '\'')) quote = ch
+            else if (quote == ch) quote = null
+            else if (ch == ',' && quote == null) return unent(line.substring(i + 1).trim())
+        }
+        return unent(line.substringAfterLast(',').trim())
+    }
+
     var name = ""; var id = ""; var g = "Other"; var logo = ""; var no = 0; var have = false
     var cm = ""; var cs = ""; var cd = 0
-    var hm0 = ""; var hs0 = ""; var hd0 = 0   // catch-up settings from the #EXTM3U header line, used when a channel has none of its own
-    for (l in lines) {
-        if (l.startsWith("#EXTM3U")) {
-            val a = re.findAll(l).associate { it.groupValues[1] to it.groupValues[2] }
-            hm0 = a["catchup"] ?: ""; hs0 = a["catchup-source"] ?: ""; hd0 = a["catchup-days"]?.toIntOrNull() ?: 0
-        } else if (l.startsWith("#EXTINF")) {
-            val a = re.findAll(l).associate { it.groupValues[1] to it.groupValues[2] }
-            val q = l.lastIndexOf('"'); val cp = l.indexOf(',', maxOf(0, q))   // the name comes after the last comma that is outside the quotes
-            name = unent((if (cp >= 0) l.substring(cp + 1) else l.substringAfterLast(',')).trim()); id = a["tvg-id"] ?: ""; if (id.isEmpty()) id = name
-            g = a["group-title"]?.ifEmpty { null }?.let(::unent) ?: "Other"; logo = a["tvg-logo"] ?: ""; no = a["tvg-chno"]?.toIntOrNull() ?: 0
-            cm = a["catchup"] ?: hm0; cs = a["catchup-source"] ?: hs0
-            cd = a["catchup-days"]?.toIntOrNull() ?: a["tvg-rec"]?.toIntOrNull() ?: a["timeshift"]?.toIntOrNull() ?: hd0
+    var hm0 = ""; var hs0 = ""; var hd0 = 0
+
+    for (raw in lines) {
+        val l = raw.trim().removePrefix("\uFEFF")
+        if (l.isEmpty()) continue
+
+        if (l.startsWith("#EXTM3U", ignoreCase = true)) {
+            val a = attrs(l)
+            hm0 = a["catchup"] ?: ""
+            hs0 = a["catchup-source"] ?: ""
+            hd0 = a["catchup-days"]?.toIntOrNull() ?: 0
+        } else if (l.startsWith("#EXTINF", ignoreCase = true)) {
+            val a = attrs(l)
+            name = titleFromExtinf(l)
+            id = a["tvg-id"].orEmpty().ifEmpty { name }
+            g = a["group-title"]?.let(::unent)?.trim()?.ifEmpty { null } ?: "Other"
+            logo = a["tvg-logo"] ?: ""
+            no = a["tvg-chno"]?.toIntOrNull() ?: 0
+            cm = a["catchup"] ?: hm0
+            cs = a["catchup-source"] ?: hs0
+            cd = a["catchup-days"]?.toIntOrNull()
+                ?: a["tvg-rec"]?.toIntOrNull()
+                ?: a["timeshift"]?.toIntOrNull()
+                ?: hd0
             if (cm.isEmpty() && cs.isNotEmpty()) cm = "default"
             have = true
-        } else if (have && l.isNotBlank() && !l.startsWith("#")) {
-            out.add(Ch(id, name, g, l.trim(), logo, if (no > 0) no else out.size + 1, catchup = cm, cSrc = cs, cDays = cd)); have = false
+        } else if (have && !l.startsWith("#")) {
+            out.add(Ch(id, name, g, l, logo, if (no > 0) no else out.size + 1,
+                catchup = cm, cSrc = cs, cDays = cd))
+            have = false
         }
     }
     return out
