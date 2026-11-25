@@ -127,7 +127,22 @@ fun MainActivity.loadPlaylist(s: Src, refresh: Boolean): List<Ch> = synchronized
     if (refresh) chCache.remove(s.id)
     chCache[s.id]?.let { return@synchronized it }
     val all = ArrayList<Ch>()
-    if (s.m3u.startsWith("content://")) {
+    if (s.m3u.startsWith("localfile://")) {
+        try {
+            val local = File(s.m3u.removePrefix("localfile://"))
+            if (!local.isFile) throw IllegalStateException("Imported playlist file is missing")
+            val text = local.readText(Charsets.UTF_8)
+            val lines = text.lineSequence().toList()
+            val head = lines.firstOrNull().orEmpty()
+            val auto = Regex("(?:url-tvg|x-tvg-url)=\"([^\"]*)\"").find(head)?.groupValues?.get(1)
+                ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.joinToString(" ") ?: ""
+            prefs.edit().putString("auto_" + hx(s.m3u), auto).apply()
+            all.addAll(parseM3u(lines.asSequence()).map { c -> c.copy(src = s.id) })
+        } catch (e: Exception) {
+            logErr("USB playlist read failed: ${e.message ?: e.javaClass.simpleName}")
+            runOnUiThread { flash("Could not read playlist: ${e.message ?: "invalid file"}", 5000) }
+        }
+    } else if (s.m3u.startsWith("content://")) {
         try {
             val uri = android.net.Uri.parse(s.m3u)
             val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
@@ -140,6 +155,7 @@ fun MainActivity.loadPlaylist(s: Src, refresh: Boolean): List<Ch> = synchronized
             all.addAll(parseM3u(lines.asSequence()).map { c -> c.copy(src = s.id) })
         } catch (e: Exception) {
             logErr("USB playlist read failed: ${e.message ?: e.javaClass.simpleName}")
+            runOnUiThread { flash("Could not read USB playlist: ${e.message ?: "access denied"}", 5000) }
         }
     } else {
         for (f in fetch(listOf(s.m3u), "l", refresh, plMaxAge())) {

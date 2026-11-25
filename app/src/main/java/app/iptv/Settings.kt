@@ -44,9 +44,53 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // settings panel (Settings screen): rows, headings, descriptions and what each row does; the drawing is in Ui.drawSettings
+// Supported interface languages. Preference is stored on the TV.
+val APP_LANGUAGES = listOf("ru", "tg", "en", "zh")
+val APP_LANGUAGE_NAMES = listOf("Русский", "Тоҷикӣ", "English", "中文")
+fun MainActivity.appLang(): String = prefs.getString("appLanguage", "en") ?: "en"
+fun MainActivity.tr(s: String): String {
+    val lang = appLang()
+    if (lang == "en") return s
+    val dict = when (lang) {
+        "ru" -> mapOf(
+            "Language" to "Язык", "Choose the app language" to "Выберите язык приложения",
+            "Themes" to "Темы", "Font Size" to "Размер текста", "Seasonal Decorations" to "Сезонное оформление",
+            "Blur Behind Menus" to "Размытие фона", "Transparency" to "Прозрачность", "Buffering" to "Буферизация",
+            "Sleep Timer" to "Таймер сна", "Playlist Refresh" to "Обновление плейлистов", "Guide Refresh" to "Обновление программы",
+            "Guide Length" to "Период программы", "Update EPG Now" to "Обновить EPG", "Favorites Sort" to "Сортировка избранного",
+            "Within Groups" to "Внутри групп", "Reorder Groups" to "Порядок групп", "Remote Buttons" to "Кнопки пульта",
+            "App Update" to "Обновление приложения", "Error Log" to "Журнал ошибок", "About" to "О приложении",
+            "Appearance" to "Внешний вид", "Playback" to "Воспроизведение", "Playlists & TV Guide" to "Плейлисты и телепрограмма",
+            "Favorites" to "Избранное", "App" to "Приложение", "Choose the app language" to "Выберите язык приложения"
+        )
+        "tg" -> mapOf(
+            "Language" to "Забон", "Choose the app language" to "Забони барномаро интихоб кунед",
+            "Themes" to "Намуди зоҳирӣ", "Font Size" to "Андозаи матн", "Seasonal Decorations" to "Ороиши мавсимӣ",
+            "Blur Behind Menus" to "Хира кардани пасзамина", "Transparency" to "Шаффофият", "Buffering" to "Буферсозӣ",
+            "Sleep Timer" to "Вақтсанҷи хоб", "Playlist Refresh" to "Навсозии плейлист", "Guide Refresh" to "Навсозии барнома",
+            "Guide Length" to "Давомнокии барнома", "Update EPG Now" to "Навсозии EPG", "Favorites Sort" to "Тартиби дӯстдоштаҳо",
+            "Within Groups" to "Тартиб дар гурӯҳҳо", "Reorder Groups" to "Ҷобаҷокунии гурӯҳҳо", "Remote Buttons" to "Тугмаҳои пулт",
+            "App Update" to "Навсозии барнома", "Error Log" to "Сабти хатоҳо", "About" to "Дар бораи барнома",
+            "Appearance" to "Намуди зоҳирӣ", "Playback" to "Пахши видео", "Playlists & TV Guide" to "Плейлист ва барномаи ТВ",
+            "Favorites" to "Дӯстдоштаҳо", "App" to "Барнома"
+        )
+        else -> mapOf(
+            "Language" to "语言", "Choose the app language" to "选择应用语言",
+            "Themes" to "主题", "Font Size" to "字体大小", "Seasonal Decorations" to "季节装饰",
+            "Blur Behind Menus" to "菜单背景模糊", "Transparency" to "透明度", "Buffering" to "缓冲",
+            "Sleep Timer" to "睡眠定时器", "Playlist Refresh" to "播放列表刷新", "Guide Refresh" to "节目单刷新",
+            "Guide Length" to "节目单长度", "Update EPG Now" to "立即更新 EPG", "Favorites Sort" to "收藏排序",
+            "Within Groups" to "组内排序", "Reorder Groups" to "重新排列分组", "Remote Buttons" to "遥控器按键",
+            "App Update" to "应用更新", "Error Log" to "错误日志", "About" to "关于",
+            "Appearance" to "外观", "Playback" to "播放", "Playlists & TV Guide" to "播放列表和电视节目单",
+            "Favorites" to "收藏", "App" to "应用"
+        )
+    }
+    return dict[s] ?: s
+}
+
 // settings panel rows: name to current value
-// rows: 0 Themes, 1 Font size, 2 Seasonal decorations, 3 Blur behind menus, 4 Transparency | 5 Buffer size, 6 Sleep timer | 7 Playlist refresh,
-//       8 Guide refresh, 9 Guide length, 10 Update EPG now | 11 Favorites sort, 12 Within groups, 13 Reorder groups | 14 Remote buttons | 15 App update, 16 Error log, 17 About
+// rows: 0..17 existing settings, 18 = app language
 fun MainActivity.settingsItems() = listOf(
     "Themes" to themeNames()[themeIdx.coerceIn(0, THEMES.lastIndex)],
     "Font Size" to FONT_NAMES[fontIdx],
@@ -65,10 +109,11 @@ fun MainActivity.settingsItems() = listOf(
     "Remote Buttons" to "",
     "App Update" to when (updState) { 1 -> "Checking..."; 2 -> "Up to date"; 3 -> "$updTag available"; 4 -> "Downloading $updPct%"; 5 -> "Ready to install"; 6 -> "Failed"; else -> "" },
     "Error Log" to (if (errLog.isEmpty()) "Empty" else "${errLog.size} entries"),
-    "About" to "")
+    "About" to "",
+    "Language" to APP_LANGUAGE_NAMES[APP_LANGUAGES.indexOf(appLang()).coerceAtLeast(0)]).map { tr(it.first) to it.second }
 
 // icon in the little square at the start of each row
-val SETTING_ICONS = listOf("palette", "text", "leaf", "blur", "layers", "gauge", "moon", "refresh", "refresh", "cal", "down", "star", "star", "sliders", "remote", "down", "bug", "info")
+val SETTING_ICONS = listOf("palette", "text", "leaf", "blur", "layers", "gauge", "moon", "refresh", "refresh", "cal", "down", "star", "star", "sliders", "remote", "down", "bug", "info", "globe")
 
 // Settings opens on these categories (Apple TV style, nothing to scroll); OK opens one, BACK comes back.
 // rows = indices into settingsItems. Remote Buttons has one row: it opens its own page straight away.
@@ -79,7 +124,7 @@ val SET_CATS = listOf(
     SetCat("Playback", "gauge", listOf(5, 6), "Buffering and the sleep timer"),
     SetCat("Playlists & TV Guide", "cal", listOf(7, 8, 9, 10), "When playlists and the TV guide update, and how many days of programmes to keep"),
     SetCat("Favorites", "star", listOf(11, 12, 13), "How favorites are sorted and grouped"),
-    SetCat("App", "info", listOf(15, 16, 17), "Updates, the error log and About LiteTV"))
+    SetCat("App", "info", listOf(15, 16, 17, 18), "Updates, the error log, language and About LiteTV"))
 // the value shown on a category's row: its most useful setting
 fun MainActivity.catValue(k: Int): String { val s = settingsItems(); return when (k) {
     1 -> s[0].second + " · " + s[1].second; 2 -> s[5].second; 3 -> s[7].second; 4 -> s[11].second; 5 -> s[15].second.ifEmpty { verLabel }; else -> "" } }
@@ -111,6 +156,7 @@ fun MainActivity.settingDesc(i: Int): String = when (i) {
     14 -> "Choose what the remote's buttons do while watching"
     16 -> "Recent problems since the app started"
     17 -> "Version, who made LiteTV, the source code and how to support it"
+    18 -> "Choose the app language"
     else -> when (updState) {
         1 -> "Contacting GitHub..."
         2 -> "You have the latest version. OK checks again"
@@ -153,5 +199,10 @@ fun MainActivity.settingAct(i: Int, d: Int) {
         15 -> if (d > 0) when (updState) { 3 -> downloadUpdate(); 5 -> installUpdate(); 1, 4 -> {}; else -> checkUpdate() }
         16 -> if (d > 0) ui.openLog()
         17 -> if (d > 0) ui.openAbout()
+        18 -> {
+            val k = APP_LANGUAGES.indexOf(appLang()).let { if (it < 0) 2 else it }
+            prefs.edit().putString("appLanguage", APP_LANGUAGES[(k + d + APP_LANGUAGES.size) % APP_LANGUAGES.size]).apply()
+            ui.invalidate()
+        }
     }
 }

@@ -649,7 +649,7 @@ class MainActivity : Activity() {
         look(false); setOnFocusChangeListener { _, f -> look(f) }
     }
     fun dText(t: String, size: Float, color: Int, tf: Typeface = Typeface.DEFAULT) = TextView(this).apply {
-        text = t; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(size)); setTextColor(color); typeface = tf; setLineSpacing(0f, 1.15f)
+        text = tr(t); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(size)); setTextColor(color); typeface = tf; setLineSpacing(0f, 1.15f)
     }
 
     var panelBox: View? = null   // the open popup, so the blur can redraw it
@@ -1119,16 +1119,33 @@ class MainActivity : Activity() {
         if (requestCode != USB_PLAYLIST_REQUEST || resultCode != Activity.RESULT_OK) return
         val uri = data?.data ?: return
         try {
-            val flags = data.flags and (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            try { contentResolver.takePersistableUriPermission(uri, flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            val displayName = try {
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                }
+            } catch (_: Exception) { null } ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "USB Playlist"
+
+            // Copy immediately into app-private storage. Some Android TV file providers revoke
+            // temporary USB/content URI access after the picker closes or after app restart.
+            val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "playlist.m3u8" }
+            val local = File(filesDir, "usb_${System.currentTimeMillis()}_$safeName")
+            val input = contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("Cannot open selected USB file")
+            input.use { src ->
+                local.outputStream().use { dst -> src.copyTo(dst) }
+            }
+            if (!local.isFile || local.length() == 0L) {
+                local.delete()
+                throw IllegalStateException("Selected playlist file is empty or unreadable")
+            }
+
             val sid = newId()
-            val displayName = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')?.ifBlank { null } ?: "USB Playlist"
-            sources = sources + Src(sid, displayName.substringBeforeLast('.', displayName), uri.toString())
+            sources = sources + Src(sid, displayName.substringBeforeLast('.', displayName), "localfile://${local.absolutePath}")
             saveSrcs(sources)
             chCache.remove(sid)
             activate(sources.lastIndex, true)
         } catch (e: Exception) {
-            flash("USB import failed: ${e.message ?: "could not read file"}", 4000)
+            flash("USB import failed: ${e.message ?: "could not read file"}", 5000)
         }
     }
 
