@@ -567,8 +567,10 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         a.shown.getOrNull(sel)?.let { ch ->
             val cx = lw + 34 * U; val opts = a.chOptions(ch, false); val full = opts.size * 176 * U + 14 * U
             val cwid = minOf(w - cx - 36 * U, full)
-            matCard(c, cx, hy + 2 * U, cwid, rh - 6 * U, hy + rh / 2)
-            optButtons(c, cx, hy, cwid, opts, oi)
+            // Keep the channel action bar fixed at the bottom, above the status pills.
+            val actionY = h - M - 58 * U - rh - 10 * U
+            matCard(c, cx, actionY + 2 * U, cwid, rh - 6 * U, actionY + rh / 2)
+            optButtons(c, cx, actionY, cwid, opts, oi)
         }
         val now = System.currentTimeMillis()
         if (sideLvl == 0) status(c, lw, listOf(a.hm.format(now), a.dm.format(now), srcName(a.shown.getOrNull(sel))), listOf(a.groups.getOrElse(a.grp) { "" }, "${a.shown.size} channels"))
