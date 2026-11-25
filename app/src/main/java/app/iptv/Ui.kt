@@ -131,14 +131,16 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     fun tsz(sz: Float) = sz * U * fs
     fun tw(s: String, sz: Float, w: Int = 400): Float { tp.textSize = tsz(sz); tp.typeface = face(w); return tp.measureText(s) }
     // text whose vertical centre is cy; accent = theme accent (the New Year gold is a shader)
-    fun txt(c: Canvas, s: String, x: Float, cy: Float, maxW: Float, sz: Float, color: Int, w: Int = 400, align: Paint.Align = Paint.Align.LEFT, accent: Boolean = false) {
+    fun txt(c: Canvas, s0: String, x: Float, cy: Float, maxW: Float, sz: Float, color: Int, w: Int = 400, align: Paint.Align = Paint.Align.LEFT, accent: Boolean = false) {
+        val s = a.tr(s0)
         tp.textSize = tsz(sz); tp.typeface = face(w); tp.textAlign = align
         if (accent) accentPaint(tp) else { tp.shader = null; tp.color = color }
         c.drawText(TextUtils.ellipsize(s, tp, maxOf(1f, maxW), TextUtils.TruncateAt.END).toString(), x, cy + tsz(sz) * 0.36f, tp)
         tp.shader = null
     }
     // like txt, but the selected item scrolls sideways (after 1 s without moving) when the text is too long
-    fun stxt(c: Canvas, s: String, x: Float, cy: Float, maxW: Float, sz: Float, color: Int, w: Int, sel: Boolean) {
+    fun stxt(c: Canvas, s0: String, x: Float, cy: Float, maxW: Float, sz: Float, color: Int, w: Int, sel: Boolean) {
+        val s = a.tr(s0)
         val tw = tw(s, sz, w)
         if (!sel || tw <= maxW) { txt(c, s, x, cy, maxW, sz, color, w); return }
         val el = SystemClock.uptimeMillis() - selSince - 1000; val over = tw - maxW
@@ -541,14 +543,14 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         beginScroll(c, 0f, M, lw, h - 2 * M)
         // The first channel starts at the top; the list scrolls down in order and stops at the last channel.
         val n = a.shown.size; val vp = if (REVERSED) n - 1 - sel else sel
-        stepJump(); val top = listTop(vp) + jd; val di = Math.floor(top.toDouble()).toInt(); val df = top - di   // rows slide through the highlight
-        val hy = (vp - listTop(vp) + jh) * rh   // the highlight's row: fixed in slot S, except at the start of the list
+        stepJump(); val top = M / rh + listTop(vp) + jd; val di = Math.floor(top.toDouble()).toInt(); val df = top - di   // keep row 1 fully inside the list card from its top edge
+        val hy = M + (vp - listTop(vp) + jh) * rh   // the highlight's row: fixed in slot S, except at the start of the list
         if (n > 0) {   // the highlight and the selected logo's grey box stay put; the logos slide through them
             val y = hy; if (T.redFocus) rr(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR, FOC) else { rr(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR, SELBG); outline(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR) }
             rr(c, 22 * U, y + 16 * U, logoW - 30 * U, rh - 32 * U, 10 * U, FILL)
         }
         for (s in 0..8) {
-            val vi = s + di; val y = (s - df) * rh
+            val vi = s + di; val y = M + (s - df) * rh
             if (isSeam(vi)) { seam(c, 24 * U, lw - 24 * U, y + rh / 2, 36 * U); continue }
             val ch = visCh(vi) ?: continue; val pr = a.now(ch); val on = vi == vp
             tile(c, ch, 22 * U, y + 16 * U, logoW - 30 * U, rh - 32 * U, if (ch == a.cur && !on) FILL else 0)   // 10 px inside the row highlight; the playing logo carries its own grey box, the selected one sits in the fixed box
@@ -565,11 +567,8 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         a.shown.getOrNull(sel)?.let { ch ->
             val cx = lw + 34 * U; val opts = a.chOptions(ch, false); val full = opts.size * 176 * U + 14 * U
             val cwid = minOf(w - cx - 36 * U, full)
-            // Keep the action strip fixed near the bottom edge; only the channel list/highlight scrolls.
-            // Leave the bottom status pill clear and preserve a small gap above it.
-            val barY = (h - M - 58 * U - 16 * U - rh).coerceAtLeast(M)
-            matCard(c, cx, barY + 2 * U, cwid, rh - 6 * U, barY + rh / 2)
-            optButtons(c, cx, barY, cwid, opts, oi)
+            matCard(c, cx, hy + 2 * U, cwid, rh - 6 * U, hy + rh / 2)
+            optButtons(c, cx, hy, cwid, opts, oi)
         }
         val now = System.currentTimeMillis()
         if (sideLvl == 0) status(c, lw, listOf(a.hm.format(now), a.dm.format(now), srcName(a.shown.getOrNull(sel))), listOf(a.groups.getOrElse(a.grp) { "" }, "${a.shown.size} channels"))

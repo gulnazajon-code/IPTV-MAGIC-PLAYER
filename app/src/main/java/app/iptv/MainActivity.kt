@@ -649,7 +649,7 @@ class MainActivity : Activity() {
         look(false); setOnFocusChangeListener { _, f -> look(f) }
     }
     fun dText(t: String, size: Float, color: Int, tf: Typeface = Typeface.DEFAULT) = TextView(this).apply {
-        text = t; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(size)); setTextColor(color); typeface = tf; setLineSpacing(0f, 1.15f)
+        text = tr(t); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(size)); setTextColor(color); typeface = tf; setLineSpacing(0f, 1.15f)
     }
 
     var panelBox: View? = null   // the open popup, so the blur can redraw it
@@ -1086,7 +1086,8 @@ class MainActivity : Activity() {
             "audio/x-mpegurl", "application/vnd.apple.mpegurl", "application/x-mpegURL",
             "text/plain", "application/octet-stream"
         )
-        // Android TV firmware may not provide DocumentsUI. Try available picker handlers.
+        // Some Android TV builds do not include DocumentsUI, so ACTION_OPEN_DOCUMENT
+        // has no handler. Try the regular content picker and common file-manager intents.
         val candidates = listOf(
             android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(android.content.Intent.CATEGORY_OPENABLE)
@@ -1110,7 +1111,7 @@ class MainActivity : Activity() {
                 }
             } catch (_: Exception) { }
         }
-        flash("No file manager found. Install or enable a Files app on this TV, then retry USB import.", 6500)
+        flash("No file manager is installed on this Android TV. Install/enable a Files app, then try USB / File again.", 6500)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
@@ -1118,19 +1119,33 @@ class MainActivity : Activity() {
         if (requestCode != USB_PLAYLIST_REQUEST || resultCode != Activity.RESULT_OK) return
         val uri = data?.data ?: return
         try {
+            val displayName = try {
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                }
+            } catch (_: Exception) { null } ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "USB Playlist"
+
+            // Copy immediately into app-private storage. Some Android TV file providers revoke
+            // temporary USB/content URI access after the picker closes or after app restart.
+            val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "playlist.m3u8" }
+            val local = File(filesDir, "usb_${System.currentTimeMillis()}_$safeName")
+            val input = contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("Cannot open selected USB file")
+            input.use { src ->
+                local.outputStream().use { dst -> src.copyTo(dst) }
+            }
+            if (!local.isFile || local.length() == 0L) {
+                local.delete()
+                throw IllegalStateException("Selected playlist file is empty or unreadable")
+            }
+
             val sid = newId()
-            val displayName = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')?.ifBlank { null } ?: "USB Playlist"
-            val safeName = displayName.substringBeforeLast('.', displayName).replace(Regex("[^A-Za-z0-9_-]"), "_").take(48).ifBlank { "playlist" }
-            val localFile = java.io.File(filesDir, "usb_${sid}_$safeName.m3u")
-            val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("USB file could not be opened")
-            input.use { ins -> localFile.outputStream().use { out -> ins.copyTo(out) } }
-            if (!localFile.isFile || localFile.length() == 0L) throw IllegalStateException("USB playlist is empty")
-            sources = sources + Src(sid, displayName.substringBeforeLast('.', displayName), "localfile://${localFile.absolutePath}")
+            sources = sources + Src(sid, displayName.substringBeforeLast('.', displayName), "localfile://${local.absolutePath}")
             saveSrcs(sources)
             chCache.remove(sid)
             activate(sources.lastIndex, true)
         } catch (e: Exception) {
-            flash("USB import failed: ${e.message ?: "could not read file"}", 4000)
+            flash("USB import failed: ${e.message ?: "could not read file"}", 5000)
         }
     }
 
