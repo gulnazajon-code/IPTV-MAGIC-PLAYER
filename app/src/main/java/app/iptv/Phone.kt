@@ -120,20 +120,20 @@ fun MainActivity.page(msg: String?): String {
                 .put("e", epgs.firstOrNull { e -> e.owner == sc.id }?.url ?: ""))
         }
     }.toString().replace("</", "<\\/")
-    return """<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content=dark><title>LiteTV playlists</title>$iconLink
+    return """<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content=dark><title>MifaTV playlists</title>$iconLink
 $css
 <style>
 .kind{display:flex;gap:8px;margin:8px 0 12px}.kind button{flex:1}.kind .chosen{background:#fff;color:#000}
 .xtfields{display:none}.hint{font-size:13px;color:var(--sec);line-height:1.45;margin:8px 0}
 </style>
-<body><div class=hd>$logoSvg<h2>LiteTV</h2></div>${tabs(0)}${if (msg != null) "<p class=msg>$msg</p>" else ""}
+<body><div class=hd>$logoSvg<h2>MifaTV</h2></div>${tabs(0)}${if (msg != null) "<p class=msg>$msg</p>" else ""}
 <form method=post id=playlistForm><div id=rows></div>
 <button type=button onclick="add({})">+ Add playlist</button>
 <button class=p style='margin-left:12px'>Save</button></form>
 <div class=card><b>Backup</b>
 <p class=sub>Playlists, EPGs and favorites in one file. Download it here, then restore it on your other TVs. Restoring replaces the lists on that TV.</p>
 <p id=bm class=msg style='display:none'></p>
-<a class=btn href=/backup download=litetv-backup.json>Download backup</a>
+<a class=btn href=/backup download=mifatv-backup.json>Download backup</a>
 <input type=file id=bf accept='.json,application/json'>
 <button type=button class=p onclick="restore()">Restore from file</button></div>
 $askJs
@@ -189,8 +189,8 @@ var S=$json;S.forEach(add);if(!S.length)add({})
 fun MainActivity.epgPage(msg: String?): String {
     val src = JSONArray().apply { sources.forEach { put(JSONObject().put("i", it.id).put("n", it.name)) } }.toString().replace("</", "<\\/")
     val eg = JSONArray().apply { epgs.filter { it.owner.isEmpty() }.forEach { e -> put(JSONObject().put("i", e.id).put("n", e.name).put("u", e.url).put("all", e.all).put("a", JSONArray(e.srcIds))) } }.toString().replace("</", "<\\/")
-    return """<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content=dark><title>LiteTV shared EPGs</title>$iconLink
-$css<body><div class=hd>$logoSvg<h2>LiteTV</h2></div>${tabs(1)}${if (msg != null) "<p class=msg>$msg</p>" else ""}
+    return """<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content=dark><title>MifaTV shared EPGs</title>$iconLink
+$css<body><div class=hd>$logoSvg<h2>MifaTV</h2></div>${tabs(1)}${if (msg != null) "<p class=msg>$msg</p>" else ""}
 <p class=sub>A shared EPG is added once and can be applied to all playlists or only some of them. An EPG that belongs to a single playlist is set on the playlists page. A playlist with no EPG at all uses the one in its M3U header, if it has one.</p>
 <form method=post><div id=rows></div>
 <button type=button onclick="add({})">+ Add shared EPG</button>
@@ -214,9 +214,9 @@ fun MainActivity.favsPage(): String {
     val json = g.toString().replace("</", "<\\/")
     val note = if (favSort == 0) "Drag a group by the handle, or use Top / the arrows. The TV updates as soon as you let go. Top of this list = lowest channel numbers."
     else "The TV sorts favorites by ${FAV_SORTS[favSort]} right now. This order is saved, but it is only used when Favorites sort is Custom groups (TV: OK, Settings)."
-    return """<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content=dark><title>LiteTV favorites order</title>$iconLink
+    return """<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content=dark><title>MifaTV favorites order</title>$iconLink
 $css<style>.nm{flex:1;font-weight:bold;font-size:18px}.cnt{color:var(--sec);margin-right:12px;font-size:14px}.fix{opacity:.6}.card .top{margin-bottom:0}</style>
-<body><div class=hd>$logoSvg<h2>LiteTV</h2></div>${tabs(2)}
+<body><div class=hd>$logoSvg<h2>MifaTV</h2></div>${tabs(2)}
 <p class=sub>$note</p><p id=ms class=msg style='display:none;position:sticky;top:8px;z-index:5'></p>
 <div id=rows></div>
 <script>
@@ -256,7 +256,7 @@ fun MainActivity.backupJson(): String {
     val ord = ArrayList<String>()
     try { val a = JSONArray(prefs.getString("favSeq", "[]")); for (k in 0 until a.length()) { val u = a.getString(k); if (u in fv && u !in ord) ord.add(u) } } catch (e: Exception) {}
     fv.filter { it !in ord }.sorted().forEach { ord.add(it) }
-    return JSONObject().put("app", "LiteTV").put("v", 2)
+    return JSONObject().put("app", "MifaTV").put("v", 2)
         .put("sources", JSONArray(prefs.getString("srcs", "[]")))
         .put("epgs", JSONArray(prefs.getString("epgs", "[]")))
         .put("favs", JSONArray(ord))
@@ -273,7 +273,7 @@ fun MainActivity.backupJson(): String {
 fun MainActivity.restoreBackup(txt: String): String? {
     try {
         val o = JSONObject(txt)
-        if (o.optString("app") != "LiteTV") return "This is not a LiteTV backup file"
+        if (o.optString("app") !in listOf("LiteTV", "MifaTV")) return "This is not a MifaTV backup file"
         val sa = o.optJSONArray("sources") ?: return "The file has no playlists"
         val ea = o.optJSONArray("epgs") ?: JSONArray()
         val fa = o.optJSONArray("favs") ?: JSONArray()
@@ -383,7 +383,7 @@ fun MainActivity.handle(c: java.net.Socket) {
             } else if (path.startsWith("/favs")) {
                 send(favsPage())
             } else if (path.startsWith("/backup")) {
-                send(backupJson(), "application/json; charset=utf-8", "Content-Disposition: attachment; filename=\"litetv-backup.json\"\r\n")
+                send(backupJson(), "application/json; charset=utf-8", "Content-Disposition: attachment; filename=\"mifatv-backup.json\"\r\n")
             } else send(if (epgPg) epgPage(null) else page(if (path.contains("restored")) "Backup restored. Loading on TV..." else null))
         }
     } catch (e: Exception) {}

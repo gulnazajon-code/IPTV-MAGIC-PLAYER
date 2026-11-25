@@ -743,10 +743,10 @@ class MainActivity : Activity() {
         }
     }
 
-    // ---- app update from the GitHub releases of hertn/LiteTV: check the latest release, download its APK, hand it to Android's installer ----
+    // ---- MifaTV updates are announced through the owner's Telegram channel ----
     @Volatile var updState = 0   // 0 not checked, 1 checking, 2 up to date, 3 update available, 4 downloading, 5 ready to install, 6 failed
     @Volatile var updTag = ""; @Volatile var updUrl = ""; @Volatile var updPct = 0; @Volatile var updErr = ""
-    val UPDATE_API = "https://api.github.com/repos/hertn/LiteTV/releases/latest"
+    val UPDATE_API = "" // MifaTV updates are announced through Telegram.
 
     // "v1.2.0" -> [1, 2, 0]; anything after a "-" (like "-dev") is ignored
     fun verParts(v: String): List<Int> = v.trim().removePrefix("v").removePrefix("V").substringBefore('-').split('.').map { x -> x.filter { it.isDigit() }.toIntOrNull() ?: 0 }
@@ -759,45 +759,14 @@ class MainActivity : Activity() {
 
     // silent = the background check: a failed one stays quiet, and a new version is announced once
     fun checkUpdate(silent: Boolean = false) {
-        if (updState == 1 || updState == 4 || (silent && updState == 5)) return
-        val before = updState; updState = 1; updRefresh()
-        Thread {
-            try {
-                val cn = java.net.URL(UPDATE_API).openConnection() as java.net.HttpURLConnection
-                cn.connectTimeout = 10000; cn.readTimeout = 10000
-                cn.setRequestProperty("Accept", "application/vnd.github+json"); cn.setRequestProperty("User-Agent", "LiteTV")
-                if (cn.responseCode != 200) throw Exception("GitHub answered ${cn.responseCode}")
-                val o = JSONObject(cn.inputStream.bufferedReader().use { it.readText() })
-                val tag = o.getString("tag_name"); val assets = o.optJSONArray("assets") ?: JSONArray()
-                var url = ""
-                for (k in 0 until assets.length()) { val ast = assets.getJSONObject(k); if (ast.getString("name").endsWith(".apk", true)) { url = ast.getString("browser_download_url"); break } }
-                val local = packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
-                when {
-                    !isNewer(tag, local) -> updState = 2
-                    url.isEmpty() -> { updErr = "No APK attached to $tag"; updState = 6 }
-                    else -> { updTag = tag; updUrl = url; updState = 3 }
-                }
-                // remember what was found, so a restart still shows it in the menu and Settings
-                when (updState) {
-                    2 -> prefs.edit().remove("updTag").remove("updUrl").apply()
-                    3 -> prefs.edit().putString("updTag", updTag).putString("updUrl", updUrl).apply()
-                }
-            } catch (e: Exception) { updErr = e.message ?: "No connection"; updState = 6 }
-            if (updState == 6) logErr("Update check failed: $updErr")
-            if (updState == 2 || updState == 3) prefs.edit().putLong("updAt", System.currentTimeMillis()).apply()
-            if (silent && updState == 6) updState = if (before == 3) 3 else 0   // offline: keep a known update
-            if (silent && updState == 3) runOnUiThread { flash("New version $updTag is available. Open Settings > App update to install it", 15000) }
-            updRefresh()
-        }.start()
+        try {
+            startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/F2365510")))
+        } catch (_: Exception) { flash("Open Telegram: https://t.me/F2365510", 6000) }
     }
 
     // quiet check for a newer version: every time the app starts, then about every 12 hours while it is on screen
     var updStarted = false
-    fun autoCheckUpdate() {
-        if (updStarted && System.currentTimeMillis() - prefs.getLong("updAt", 0L) < 12 * 3600_000L) return
-        updStarted = true
-        checkUpdate(true)
-    }
+    fun autoCheckUpdate() { /* MifaTV updates are managed by the owner via Telegram. */ }
     val updTick: Runnable = object : Runnable { override fun run() { autoCheckUpdate(); pv.postDelayed(this, 3600_000L) } }
 
     fun downloadUpdate() {
@@ -808,9 +777,9 @@ class MainActivity : Activity() {
             try {
                 val dir = java.io.File(cacheDir, "updates").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
-                val f = java.io.File(dir, "LiteTV-update.apk")
+                val f = java.io.File(dir, "MifaTV-update.apk")
                 val cn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", "LiteTV")
+                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", "MifaTV")
                 if (cn.responseCode != 200) throw Exception("Download failed (${cn.responseCode})")
                 val total = cn.contentLength.toLong(); var got = 0L; var last = -1
                 cn.inputStream.use { ins -> f.outputStream().use { out ->
@@ -829,12 +798,12 @@ class MainActivity : Activity() {
     }
 
     fun installUpdate() {
-        val f = java.io.File(java.io.File(cacheDir, "updates"), "LiteTV-update.apk")
+        val f = java.io.File(java.io.File(cacheDir, "updates"), "MifaTV-update.apk")
         if (!f.exists()) { updState = 3; updRefresh(); return }
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
                 // first time only: Android wants you to allow this app to install apps
-                flash("Allow LiteTV to install apps, then go back and press OK again", 5000)
+                flash("Allow MifaTV to install apps, then go back and press OK again", 5000)
                 startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")))
                 return
             }

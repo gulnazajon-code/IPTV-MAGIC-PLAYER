@@ -804,16 +804,18 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         c.drawBitmap(b, null, RectF(x - 0.14f * s, y - 0.14f * s, x + 1.14f * s, y + 1.14f * s), decoPaint)
     }
 
-    // LiteTV logo (2026 redesign "Graphite"): dark graphite tile, white rounded L, play triangle in the theme's accent
+    // MifaTV logo: dark graphite tile, white M monogram and play triangle in the theme accent
     fun drawMark(c: Canvas, x: Float, y: Float, s: Float) {
         val k = s / 100f; p.style = Paint.Style.FILL
         p.shader = LinearGradient(0f, y, 0f, y + s, 0xFF3A3A3F.toInt(), 0xFF141416.toInt(), Shader.TileMode.CLAMP)
         c.drawRoundRect(RectF(x, y, x + s, y + s), 22 * k, 22 * k, p); p.shader = null
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * k; p.color = 0x2EFFFFFF   // faint edge so the dark tile shows on the dark menu
         c.drawRoundRect(RectF(x + 0.6f * k, y + 0.6f * k, x + s - 0.6f * k, y + s - 0.6f * k), 21.4f * k, 21.4f * k, p); p.style = Paint.Style.FILL; p.color = -1
-        c.drawRoundRect(RectF(x + 27 * k, y + 26 * k, x + 41 * k, y + 76 * k), 7 * k, 7 * k, p)
-        c.drawRoundRect(RectF(x + 27 * k, y + 62 * k, x + 75 * k, y + 76 * k), 7 * k, 7 * k, p)
-        val t = Path(); t.moveTo(x + 50 * k, y + 29 * k); t.lineTo(x + 72 * k, y + 42 * k); t.lineTo(x + 50 * k, y + 55 * k); t.close()
+        // Bold M monogram, drawn as a single rounded stroke.
+        p.style = Paint.Style.STROKE; p.strokeWidth = 12 * k; p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND; p.color = -1
+        val m = Path(); m.moveTo(x + 23 * k, y + 73 * k); m.lineTo(x + 23 * k, y + 29 * k); m.lineTo(x + 48 * k, y + 53 * k); m.lineTo(x + 73 * k, y + 29 * k); m.lineTo(x + 73 * k, y + 73 * k); c.drawPath(m, p)
+        p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT; p.strokeJoin = Paint.Join.MITER
+        val t = Path(); t.moveTo(x + 42 * k, y + 38 * k); t.lineTo(x + 64 * k, y + 51 * k); t.lineTo(x + 42 * k, y + 64 * k); t.close()
         // the triangle takes the theme's accent (New Year: the moving gold), lighter at the top like the icon
         if (T.gold) accentPaint(p) else p.shader = LinearGradient(x + 50 * k, y + 29 * k, x + 72 * k, y + 55 * k, blend(T.accent, -1, 0.3f), T.accent, Shader.TileMode.CLAMP)
         p.style = Paint.Style.FILL_AND_STROKE; p.strokeWidth = 5 * k; p.strokeJoin = Paint.Join.ROUND; c.drawPath(t, p)
@@ -835,8 +837,8 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         glass(c, x, y, cw, ch0); a.snow.garland(x, y, cw)   // Christmas: a garland on the menu (Snow draws it)
         val ms = 76 * U; drawMark(c, x + 40 * U, y + 34 * U, ms)
         val lx = x + 40 * U + ms + 22 * U; val ly = y + 34 * U + ms / 2
-        txt(c, "Lite", lx, ly, 200 * U, 44f, WHITE, 700); txt(c, "TV", lx + tw("Lite", 44f, 700), ly, 200 * U, 44f, 0, 700, accent = true)
-        txt(c, a.verLabel, lx + tw("LiteTV", 44f, 700) + 20 * U, ly + 7 * U, 160 * U, 22f, TER)   // the version lives here (not in Settings)
+        txt(c, "Mifa", lx, ly, 200 * U, 44f, WHITE, 700); txt(c, "TV", lx + tw("Mifa", 44f, 700), ly, 200 * U, 44f, 0, 700, accent = true)
+        txt(c, a.verLabel, lx + tw("MifaTV", 44f, 700) + 20 * U, ly + 7 * U, 160 * U, 22f, TER)   // the version lives here (not in Settings)
         val bx = x + 20 * U; val bw = cw - 40 * U
         val sepY = y + listTop + (items.size - 1) * pitch + 4 * U
         fill(c, x + 40 * U, sepY, cw - 80 * U, U, HAIR)
@@ -913,19 +915,19 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         }
         c.restore()
     }
-    // ---------- about (mode 13): in the settings panel; QR codes open the GitHub page and Ko-fi on a phone ----------
-    private val aboutQr by lazy { listOf(a.qr("https://github.com/hertn/LiteTV", 300), a.qr("https://ko-fi.com/hertn", 300)) }
+    // ---------- about (mode 13): in the settings panel; QR codes open the MifaTV Telegram channel ----------
+    private val aboutQr by lazy { listOf(a.qr("https://t.me/F2365510", 300), a.qr("https://t.me/F2365510", 300)) }
     fun drawAbout(c: Canvas, w: Float, h: Float) {
         val pw = 680 * U; val x = 40 * U; val iw = pw - 80 * U
         glass(c, 0f, PT, pw, h - PT - M)
         val ms = 96 * U; backMark(c, 36 * U, PT + 72 * U, 56 * U, true); val mx = 110 * U; drawMark(c, mx, PT + 72 * U - ms / 2, ms)
         val lx = mx + ms + 24 * U; val ly = PT + 72 * U + 6 * U
-        txt(c, "Lite", lx, ly - 18 * U, 300 * U, 52f, WHITE, 700); txt(c, "TV", lx + tw("Lite", 52f, 700), ly - 18 * U, 200 * U, 52f, 0, 700, accent = true)
+        txt(c, "Mifa", lx, ly - 18 * U, 300 * U, 52f, WHITE, 700); txt(c, "TV", lx + tw("Mifa", 52f, 700), ly - 18 * U, 200 * U, 52f, 0, 700, accent = true)
         txt(c, "Version " + a.verLabel.removePrefix("v"), lx, ly + 28 * U, iw - ms, 26f, SEC)
         var y = PT + 72 * U + 64 * U
-        para(c, "A lightweight live TV app for Android TV. Add your own M3U playlists and TV guides; LiteTV doesn't include any channels.", x, y, iw, 110 * U, 27f, WHITE); y += 110 * U
+        para(c, "A lightweight live TV app for Android TV. Add your own M3U playlists and TV guides; MifaTV doesn't include any channels.", x, y, iw, 110 * U, 27f, WHITE); y += 110 * U
         // facts list, label left and value right, like Apple TV's Settings > General > About
-        val facts = listOf("Made By" to "hertn", "Price" to "Free, no ads", "Licence" to "Open source (MIT)",
+        val facts = listOf("Made By" to "MifaTV", "Price" to "Free, no ads", "Licence" to "Open source (MIT)",
             "Library" to "${a.sources.size} playlists · ${a.sources.toList().flatMap { a.epgUrls(it) }.distinct().size} TV guides",
             "This TV" to "${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}")
         val fh = 54 * U; y += 4 * U
@@ -936,7 +938,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         }
         // two QR cards side by side above the key hint
         val gap = 22 * U; val cw = (iw - gap) / 2; val chh = 330 * U; val cy = h - M - 36 * U - chh
-        listOf(Triple("Help & Source", "github.com/hertn/LiteTV", 0), Triple("Support LiteTV", "ko-fi.com/hertn", 1)).forEach { (t, u, k) ->
+        listOf(Triple("Telegram", "t.me/F2365510", 0), Triple("Updates & Support", "t.me/F2365510", 1)).forEach { (t, u, k) ->
             val cx = x + k * (cw + gap)
             val qs = 200 * U; val qx = cx + (cw - qs) / 2; val qy = cy + 24 * U
             rr(c, qx - 8 * U, qy - 8 * U, qs + 16 * U, qs + 16 * U, 12 * U, WHITE)
@@ -954,7 +956,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             r.add(KRow(k.name, chips.ifEmpty { listOf("—") }, k, k.desc, if (i == 0) "Watching TV" else null))
         }
         r.add(KRow("Channel Number", listOf("0–9"), null, "Type a channel number to jump to it. 0 on its own goes back to the previous channel."))
-        r.add(KRow("Exit App", listOf("Hold Back"), null, "Hold Back for a second to close LiteTV completely. While a channel is pinned, the first hold unpins it instead."))
+        r.add(KRow("Exit App", listOf("Hold Back"), null, "Hold Back for a second to close MifaTV completely. While a channel is pinned, the first hold unpins it instead."))
         r.add(KRow("Move / Choose", listOf("▲▼◀▶", "OK"), null, "The arrows move and OK chooses, in every list and menu.", "In Menus and Lists"))
         r.add(KRow("Go Back", listOf("Back"), null, "Back closes the screen you are on."))
         r.add(KRow("Reset All Buttons", emptyList(), null, "Puts every button back to how it came.", "", true))

@@ -1,17 +1,17 @@
 <h1 align="center">
-  <img src="docs/banner.png" width="100%" alt="LiteTV: lightweight live TV for Android TV">
+  <img src="docs/banner.png" width="100%" alt="MifaTV: lightweight live TV for Android TV">
 </h1>
 
 <p align="center">
-  <a href="https://github.com/hertn/LiteTV/releases/latest"><img src="https://img.shields.io/github/v/release/hertn/LiteTV?style=flat&amp;labelColor=15181e&amp;color=2ea44f&amp;label=version" alt="Latest version"></a>
-  <a href="https://github.com/hertn/LiteTV#features"><img src="https://img.shields.io/badge/Android%20TV-app-3ddc84?style=flat&amp;labelColor=15181e&amp;logo=android&amp;logoColor=white" alt="Android TV app"></a>
-  <a href="https://github.com/hertn/LiteTV/blob/main/LICENSE"><img src="https://img.shields.io/github/license/hertn/LiteTV?style=flat&amp;labelColor=15181e&amp;color=blue" alt="License"></a>
+  <a href="https://github.com/hertn/MifaTV/releases/latest"><img src="https://img.shields.io/github/v/release/hertn/MifaTV?style=flat&amp;labelColor=15181e&amp;color=2ea44f&amp;label=version" alt="Latest version"></a>
+  <a href="https://github.com/hertn/MifaTV#features"><img src="https://img.shields.io/badge/Android%20TV-app-3ddc84?style=flat&amp;labelColor=15181e&amp;logo=android&amp;logoColor=white" alt="Android TV app"></a>
+  <a href="https://github.com/hertn/MifaTV/blob/main/LICENSE"><img src="https://img.shields.io/github/license/hertn/MifaTV?style=flat&amp;labelColor=15181e&amp;color=blue" alt="License"></a>
   <a href="https://ko-fi.com/hertn"><img src="https://img.shields.io/badge/support-%E2%9D%A4%20Ko--fi-ff5e5b?style=flat&amp;labelColor=15181e&amp;logo=kofi&amp;logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
-A lightweight live TV (IPTV) app for Android TV. Bring your own M3U playlists and guide (EPG) files; LiteTV plays the channels, shows what's on, and keeps memory use low.
+A lightweight live TV (IPTV) app for Android TV. Bring your own M3U playlists and guide (EPG) files; MifaTV plays the channels, shows what's on, and keeps memory use low.
 
-> LiteTV does not include or provide any channels, playlists or guide data. You add your own.
+> MifaTV does not include or provide any channels, playlists or guide data. You add your own.
 
 > **100% vibe coded.** Every line of this app was written by AI (Claude) from plain-language instructions. I don't write code myself, so expect rough edges, and use it at your own risk.
 
@@ -20,7 +20,7 @@ A lightweight live TV (IPTV) app for Android TV. Bring your own M3U playlists an
 - A clean, Apple TV-style look: dark glass menus over the picture (blurred on TVs that can do it), big clear text and white focus
 - Live channels from one or more M3U playlists, with quick switching between playlists; reorder or remove playlists right on the TV (hold OK on one)
 - TV guide (EPG): what's on now with minutes left, a TV Guide grid with every channel across a timeline, a Quick Guide by day for one channel at a time, and a full program info page with what's on later
-- Reminders that repeat: press "Remind Me" on a show once and every airing at that time gets one, until you remove it. LiteTV offers to switch when it starts, and the Reminders page lists what's coming
+- Reminders that repeat: press "Remind Me" on a show once and every airing at that time gets one, until you remove it. MifaTV offers to switch when it starts, and the Reminders page lists what's coming
 - Guide stored on disk instead of RAM, so memory use stays low even with long guides
 - Guide refresh setting (manual, every 6, 12, 24 or 48 hours) and an "Update guide now" button
 - Guide length setting (2 to 14 days, limited by what your guide file contains)
@@ -72,11 +72,11 @@ A lightweight live TV (IPTV) app for Android TV. Bring your own M3U playlists an
 
 ## Install
 
-1. Download the latest `LiteTV-x.y.z.apk` from the [Releases](../../releases) page.
+1. Download the latest `MifaTV-x.y.z.apk` from the [Releases](../../releases) page.
 2. Install it on your Android TV. The easiest way is with `adb`:
    ```
    adb connect <tv-ip>:<port>
-   adb install -r LiteTV-x.y.z.apk
+   adb install -r MifaTV-x.y.z.apk
    ```
    Turn on Developer options on the TV first: Settings > Device Preferences > About, tap "Build" 7 times, then enable USB/network debugging.
 3. If you have more than one device connected, add `-s <tv-ip>:<port>` after `adb`.
@@ -85,13 +85,13 @@ Updating with `adb install -r` keeps your playlists and settings.
 
 ## First start
 
-The full **[LiteTV manual](https://hertn.github.io/LiteTV/manual.html)** explains every feature: the remote, the guides, catch-up, reminders, favorites, pinning, managing playlists and every setting.
+The full **[MifaTV manual](https://hertn.github.io/MifaTV/manual.html)** explains every feature: the remote, the guides, catch-up, reminders, favorites, pinning, managing playlists and every setting.
 
 
 1. Hold OK (or press Menu) on the remote to open the main menu, then choose **Playlists**.
 2. Scan the QR code with your phone (or open the address shown on the screen). The phone and the TV must be on the same Wi-Fi network.
 3. On the web page, add your playlists (a name and the M3U link) and press **Save**.
-4. Guides: either add an EPG link to a playlist on the same page, or open **Shared EPGs** to add one guide that you can apply to all playlists or only some. If a playlist has no guide set, LiteTV uses the one named in the M3U file's header, if it has one.
+4. Guides: either add an EPG link to a playlist on the same page, or open **Shared EPGs** to add one guide that you can apply to all playlists or only some. If a playlist has no guide set, MifaTV uses the one named in the M3U file's header, if it has one.
 
 You can also use **Add Playlist Here** on the TV to type a playlist in with the remote.
 
@@ -133,11 +133,11 @@ The code is Kotlin. `MainActivity.kt` runs the player, `Ui.kt` draws every scree
 
 - Guide data is kept in a local database on the TV and is refreshed from the guide links you provide. Only channels that exist in your playlists are stored.
 - How many days of guide you get depends on the guide file you use.
-- LiteTV is not affiliated with any playlist or guide provider.
+- MifaTV is not affiliated with any playlist or guide provider.
 
 ## Support
 
-LiteTV is free, with no ads or subscriptions. If you enjoy it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/hertn).
+MifaTV is free, with no ads or subscriptions. If you enjoy it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/hertn).
 
 ## License
 

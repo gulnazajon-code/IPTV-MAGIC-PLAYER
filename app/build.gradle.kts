@@ -2,12 +2,12 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "app.iptv"
     compileSdk = 34
-    defaultConfig { applicationId = "app.iptv"; minSdk = 21; targetSdk = 34; versionCode = 23; versionName = "2.4.2"; manifestPlaceholders["appLabel"] = "LiteTV" }
-    // "dev" = the Apple TV redesign test build: its own app id and name, so it installs next to the normal LiteTV
+    defaultConfig { applicationId = "app.iptv"; minSdk = 21; targetSdk = 34; versionCode = 23; versionName = "2.4.2"; manifestPlaceholders["appLabel"] = "MifaTV" }
+    // "dev" = the Apple TV redesign test build: its own app id and name, so it installs next to the normal MifaTV
     buildTypes {
         create("dev") {
             initWith(getByName("release")); applicationIdSuffix = ".dev"; versionNameSuffix = "-dev"
-            manifestPlaceholders["appLabel"] = "LiteTV Dev"; matchingFallbacks += listOf("release")
+            manifestPlaceholders["appLabel"] = "MifaTV Dev"; matchingFallbacks += listOf("release")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_1_8; targetCompatibility = JavaVersion.VERSION_1_8 }
