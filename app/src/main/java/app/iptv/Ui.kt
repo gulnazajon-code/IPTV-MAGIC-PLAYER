@@ -90,7 +90,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     var jh = 0f; var jhv = 0f   // the channel list's highlight lag: it moves instead of the rows at the top end of the list
     // where the list sits for a selection: the first row on screen, and the highlight's row. The channel list starts at its
     // first channel instead of leaving empty rows above it (the quick guide keeps the highlight in its fixed slot)
-    fun listTop(vp: Int) = vp - S   // the highlight and the buttons bar never move; the list goes round past its ends (see loops)
+    fun listTop(vp: Int) = maxOf(0, vp - S)   // the highlight and the buttons bar never move; the list goes round past its ends (see loops)
     fun jumpFrom(oldSel: Int) {
         val n = a.shown.size; val vp = { i: Int -> if (REVERSED) n - 1 - i else i }
         // adds to any slide still running and keeps its speed, so quick taps and holding the key flow into one motion
@@ -112,9 +112,9 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     }
     fun wrap(i: Int): Int { val n = a.shown.size; return if (n == 0) 0 else ((i % n) + n) % n }
     fun chAt(i: Int): Ch? = a.shown.getOrNull(i)
-    // the channel list and the quick guide go round: one divider slot (a round arrow) sits between the last and the first
-    // channel, so there are no empty rows at the ends. vi = row in drawn order; short lists (< 8) don't go round, they'd repeat
-    fun loops() = a.shown.size >= 8
+    // The channel list is linear from first to last. vi = row in drawn order; out-of-range rows stay empty.
+    // Channel lists are linear: first channel stays at the top; never wrap the last rows above it.
+    fun loops() = false
     fun visCh(vi: Int): Ch? { val n = a.shown.size; val m = if (loops()) Math.floorMod(vi, n + 1) else vi; return if (m < 0 || m >= n) null else a.shown[if (REVERSED) n - 1 - m else m] }
     fun isSeam(vi: Int) = loops() && Math.floorMod(vi, a.shown.size + 1) == a.shown.size
     // the divider row: a thin line across the list where it stops, the round arrow in its middle (gap = room left for the arrow)
@@ -539,7 +539,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         glass(c, 0f, M, lw, h - 2 * M)
         if (a.shown.isEmpty()) txt(c, "No channels", 30 * U, h / 2, lw - 60 * U, 29f, SEC)
         beginScroll(c, 0f, M, lw, h - 2 * M)
-        // the selected row and the options stay fixed in the bottom slot; the list scrolls through it and never wraps visually
+        // The first channel starts at the top; the list scrolls down in order and stops at the last channel.
         val n = a.shown.size; val vp = if (REVERSED) n - 1 - sel else sel
         stepJump(); val top = listTop(vp) + jd; val di = Math.floor(top.toDouble()).toInt(); val df = top - di   // rows slide through the highlight
         val hy = (vp - listTop(vp) + jh) * rh   // the highlight's row: fixed in slot S, except at the start of the list
