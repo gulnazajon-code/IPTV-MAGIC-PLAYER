@@ -567,8 +567,11 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         a.shown.getOrNull(sel)?.let { ch ->
             val cx = lw + 34 * U; val opts = a.chOptions(ch, false); val full = opts.size * 176 * U + 14 * U
             val cwid = minOf(w - cx - 36 * U, full)
-            matCard(c, cx, hy + 2 * U, cwid, rh - 6 * U, hy + rh / 2)
-            optButtons(c, cx, hy, cwid, opts, oi)
+            // Keep the channel action bar fixed at the bottom, independent of the selected row.
+            // Reserve the status pill area below it so the controls never overlap the clock/category.
+            val menuY = maxOf(M, h - M - 58 * U - rh - 12 * U)
+            matCard(c, cx, menuY + 2 * U, cwid, rh - 6 * U, menuY + rh / 2)
+            optButtons(c, cx, menuY, cwid, opts, oi)
         }
         val now = System.currentTimeMillis()
         if (sideLvl == 0) status(c, lw, listOf(a.hm.format(now), a.dm.format(now), srcName(a.shown.getOrNull(sel))), listOf(a.groups.getOrElse(a.grp) { "" }, "${a.shown.size} channels"))
