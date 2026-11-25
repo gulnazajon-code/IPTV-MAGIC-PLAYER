@@ -1139,7 +1139,7 @@ class MainActivity : Activity() {
             }
             return true
         }
-        if (ev.keyCode == KeyEvent.KEYCODE_BACK) {
+        if (ev.keyCode == KeyEvent.KEYCODE_BACK || ev.keyCode == KeyEvent.KEYCODE_ESCAPE) {
             if (ev.action == KeyEvent.ACTION_DOWN) {
                 if (ev.repeatCount == 0) backLong = false
                 else if (!backLong && (ev.isLongPress || ev.repeatCount >= 5)) { backLong = true   // holding BACK: first every menu closes at once, then the pin goes, then the app exits
@@ -1161,7 +1161,17 @@ class MainActivity : Activity() {
         if (catchupProg != null) { cur?.let { flash("Back to live", 1500); play(it) }; return }
         // with a channel pinned, BACK swaps with it (on its own "pinned" notice: back to the channel before)
         if (pip.ch != null && !held()) { swapPin(); return }
-        if (prev != null) prev?.let { play(it) } else flash("Hold BACK to exit the app", 2500)
+        confirmExit()
+    }
+
+    // Ask before leaving the player, matching the confirmation used by other TV players.
+    fun confirmExit() {
+        android.app.AlertDialog.Builder(this)
+            .setMessage("Вы хотите выйти?")
+            .setPositiveButton("Да") { _, _ -> exitApp() }
+            .setNegativeButton("Нет", null)
+            .setCancelable(true)
+            .show()
     }
 
     // closes the app for real and frees all of its memory
@@ -1173,6 +1183,11 @@ class MainActivity : Activity() {
         if ((ui.mode == 0 || (ui.mode == 4 && ui.backMode == 0)) && keys.actFor(k)?.id == "swap") {
             if (pip.ch == null) flash("Nothing pinned: press OK and choose Pin to pin the channel you are watching", 4000) else swapPin(); return true }
         if (ui.mode != 0) { ui.requestFocus(); return ui.onKeyDown(k, e) }
+        // Physical channel keys must change channels even while Catch-up is playing.
+        when (keys.actFor(k)?.id) {
+            "chUp" -> { zap(1); return true }
+            "chDown" -> { zap(-1); return true }
+        }
         if (catchupProg != null) {
             when (k) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> { catchupBar.nudge(-1, e.repeatCount); return true }
