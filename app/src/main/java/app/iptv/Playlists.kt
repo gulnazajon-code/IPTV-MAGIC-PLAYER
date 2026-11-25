@@ -155,8 +155,7 @@ fun MainActivity.checkPlaylists() {
 fun MainActivity.parseM3u(lines: Sequence<String>): List<Ch> {
     val out = ArrayList<Ch>()
 
-    // IPTV providers are not consistent: attributes may use double quotes,
-    // single quotes, spaces around "=", or (less commonly) no quotes.
+    // Accept common IPTV attribute variants: double/single/unquoted values and spaces around "=".
     val attrRe = Regex("""([A-Za-z0-9_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]*))""")
 
     fun attrs(line: String): Map<String, String> =
@@ -167,8 +166,11 @@ fun MainActivity.parseM3u(lines: Sequence<String>): List<Ch> {
             m.groupValues[1].lowercase() to value
         }
 
-    // Find the first comma outside quoted attributes. Channel titles themselves
-    // may contain commas, so everything after this separator belongs to the title.
+    fun cleanGroup(value: String?): String =
+        value?.let(::unent)?.trim()?.replace(Regex("""\s+"""), " ")?.takeIf { it.isNotEmpty() }
+            ?: "Other"
+
+    // Find the first comma outside quoted attributes; channel titles may contain commas.
     fun titleFromExtinf(line: String): String {
         var quote: Char? = null
         for (i in line.indices) {
@@ -180,40 +182,97 @@ fun MainActivity.parseM3u(lines: Sequence<String>): List<Ch> {
         return unent(line.substringAfterLast(',').trim())
     }
 
-    var name = ""; var id = ""; var g = "Other"; var logo = ""; var no = 0; var have = false
-    var cm = ""; var cs = ""; var cd = 0
-    var hm0 = ""; var hs0 = ""; var hd0 = 0
+    var name = ""
+    var id = ""
+    var group = "Other"
+    var logo = ""
+    var number = 0
+    var haveExtinf = false
+    var hasExtinfGroup = false
+
+    var catchupMode = ""
+    var catchupSource = ""
+    var catchupDays = 0
+    var headerCatchupMode = ""
+    var headerCatchupSource = ""
+    var headerCatchupDays = 0
+
+    // #EXTGRP can be before #EXTINF or between #EXTINF and the stream URL.
+    var pendingExtGrp: String? = null
 
     for (raw in lines) {
-        val l = raw.trim().removePrefix("\uFEFF")
-        if (l.isEmpty()) continue
+        val line = raw.trim().removePrefix("\uFEFF")
+        if (line.isEmpty()) continue
 
-        if (l.startsWith("#EXTM3U", ignoreCase = true)) {
-            val a = attrs(l)
-            hm0 = a["catchup"] ?: ""
-            hs0 = a["catchup-source"] ?: ""
-            hd0 = a["catchup-days"]?.toIntOrNull() ?: 0
-        } else if (l.startsWith("#EXTINF", ignoreCase = true)) {
-            val a = attrs(l)
-            name = titleFromExtinf(l)
-            id = a["tvg-id"].orEmpty().ifEmpty { name }
-            g = a["group-title"]?.let(::unent)?.trim()?.ifEmpty { null } ?: "Other"
-            logo = a["tvg-logo"] ?: ""
-            no = a["tvg-chno"]?.toIntOrNull() ?: 0
-            cm = a["catchup"] ?: hm0
-            cs = a["catchup-source"] ?: hs0
-            cd = a["catchup-days"]?.toIntOrNull()
-                ?: a["tvg-rec"]?.toIntOrNull()
-                ?: a["timeshift"]?.toIntOrNull()
-                ?: hd0
-            if (cm.isEmpty() && cs.isNotEmpty()) cm = "default"
-            have = true
-        } else if (have && !l.startsWith("#")) {
-            out.add(Ch(id, name, g, l, logo, if (no > 0) no else out.size + 1,
-                catchup = cm, cSrc = cs, cDays = cd))
-            have = false
+        when {
+            line.startsWith("#EXTM3U", ignoreCase = true) -> {
+                val a = attrs(line)
+                headerCatchupMode = a["catchup"].orEmpty()
+                headerCatchupSource = a["catchup-source"].orEmpty()
+                headerCatchupDays = a["catchup-days"]?.toIntOrNull() ?: 0
+            }
+
+            line.startsWith("#EXTINF", ignoreCase = true) -> {
+                val a = attrs(line)
+                name = titleFromExtinf(line)
+                id = a["tvg-id"].orEmpty().ifEmpty { name }
+
+                val extinfGroup = a["group-title"] ?: a["group"] ?: a["category"]
+                hasExtinfGroup = !extinfGroup.isNullOrBlank()
+                group = if (hasExtinfGroup) cleanGroup(extinfGroup) else cleanGroup(pendingExtGrp)
+
+                logo = a["tvg-logo"].orEmpty()
+                number = a["tvg-chno"]?.toIntOrNull()
+                    ?: a["channel-number"]?.toIntOrNull()
+                    ?: 0
+
+                catchupMode = a["catchup"] ?: headerCatchupMode
+                catchupSource = a["catchup-source"] ?: headerCatchupSource
+                catchupDays = a["catchup-days"]?.toIntOrNull()
+                    ?: a["tvg-rec"]?.toIntOrNull()
+                    ?: a["timeshift"]?.toIntOrNull()
+                    ?: headerCatchupDays
+
+                if (catchupMode.isEmpty() && catchupSource.isNotEmpty()) catchupMode = "default"
+
+                haveExtinf = true
+                pendingExtGrp = null
+            }
+
+            line.startsWith("#EXTGRP", ignoreCase = true) -> {
+                // Accept "#EXTGRP:Name" and "#EXTGRP=Name".
+                val value = line.substringAfter(':', line.substringAfter('=', "")).trim()
+                if (value.isNotEmpty()) {
+                    if (haveExtinf) {
+                        // An explicit group-title on EXTINF takes precedence over EXTGRP.
+                        if (!hasExtinfGroup) group = cleanGroup(value)
+                    } else {
+                        pendingExtGrp = cleanGroup(value)
+                    }
+                }
+            }
+
+            haveExtinf && !line.startsWith("#") -> {
+                out.add(
+                    Ch(
+                        id = id,
+                        name = name,
+                        group = cleanGroup(group),
+                        url = line,
+                        logo = logo,
+                        num = if (number > 0) number else out.size + 1,
+                        catchup = catchupMode,
+                        cSrc = catchupSource,
+                        cDays = catchupDays
+                    )
+                )
+                haveExtinf = false
+                hasExtinfGroup = false
+                pendingExtGrp = null
+            }
         }
     }
+
     return out
 }
 
