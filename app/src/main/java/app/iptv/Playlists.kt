@@ -127,12 +127,28 @@ fun MainActivity.loadPlaylist(s: Src, refresh: Boolean): List<Ch> = synchronized
     if (refresh) chCache.remove(s.id)
     chCache[s.id]?.let { return@synchronized it }
     val all = ArrayList<Ch>()
-    for (f in fetch(listOf(s.m3u), "l", refresh, plMaxAge())) {
-        val head = f.bufferedReader().use { it.readLine() } ?: ""
-        val auto = Regex("(?:url-tvg|x-tvg-url)=\"([^\"]*)\"").find(head)?.groupValues?.get(1)
-            ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.joinToString(" ") ?: ""
-        prefs.edit().putString("auto_" + hx(s.m3u), auto).apply()
-        all.addAll(f.useLines { parseM3u(it).toList() }.map { c -> c.copy(src = s.id) })
+    if (s.m3u.startsWith("content://")) {
+        try {
+            val uri = android.net.Uri.parse(s.m3u)
+            val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: throw IllegalStateException("Could not read selected playlist file")
+            val lines = text.lineSequence().toList()
+            val head = lines.firstOrNull().orEmpty()
+            val auto = Regex("(?:url-tvg|x-tvg-url)=\"([^\"]*)\"").find(head)?.groupValues?.get(1)
+                ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.joinToString(" ") ?: ""
+            prefs.edit().putString("auto_" + hx(s.m3u), auto).apply()
+            all.addAll(parseM3u(lines.asSequence()).map { c -> c.copy(src = s.id) })
+        } catch (e: Exception) {
+            logErr("USB playlist read failed: ${e.message ?: e.javaClass.simpleName}")
+        }
+    } else {
+        for (f in fetch(listOf(s.m3u), "l", refresh, plMaxAge())) {
+            val head = f.bufferedReader().use { it.readLine() } ?: ""
+            val auto = Regex("(?:url-tvg|x-tvg-url)=\"([^\"]*)\"").find(head)?.groupValues?.get(1)
+                ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.joinToString(" ") ?: ""
+            prefs.edit().putString("auto_" + hx(s.m3u), auto).apply()
+            all.addAll(f.useLines { parseM3u(it).toList() }.map { c -> c.copy(src = s.id) })
+        }
     }
     if (all.isNotEmpty()) chCache[s.id] = all
     all

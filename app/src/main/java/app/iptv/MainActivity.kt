@@ -1023,24 +1023,96 @@ class MainActivity : Activity() {
             addView(info, LinearLayout.LayoutParams(0, -2, 1f))
         }
         val d = showPanel("Playlists & TV Guides", listOf(body), listOf(
-            DBtn("Add Playlist Here", C_PUR, "plus", "Type the address with the remote instead") { it.dismiss(); addSource() },
+            DBtn("Add Playlist Here", C_PUR, "plus", "Choose M3U, Xtream Codes or USB") { it.dismiss(); choosePlaylistType() },
             DBtn("Reload", C_FIELD, "refresh", "Downloads the playlists, guides and logos again. If a download fails, the old copy is kept.") { it.dismiss(); Thread { clearLogoAndGuideCaches(); activate(act, true) }.start() }), width = 680f)
         d.setOnDismissListener { stopServer(); if (ui.mode == 3) { ui.touch(); ui.requestFocus() } }
         dlg = d
     }
 
+    private val USB_PLAYLIST_REQUEST = 7401
+
+    fun choosePlaylistType() {
+        showPanel("Add Playlist", emptyList(), listOf(
+            DBtn("M3U / M3U8 URL", C_PUR, "link", "Add a playlist URL") { it.dismiss(); addSource() },
+            DBtn("Xtream Codes", C_PUR, "user", "Server URL, username and password") { it.dismiss(); addXtreamSource() },
+            DBtn("USB / File", C_PUR, "folder", "Import an M3U or M3U8 file from USB storage") { it.dismiss(); pickPlaylistFile() }
+        ), width = 680f)
+    }
+
     fun addSource() {
-        val n = dEdit("Name"); val m = dEdit("M3U URL"); val e = dEdit("EPG URL (optional)")
-        showPanel("Add Playlist", listOf(n, m, e), listOf(
+        val n = dEdit("Name"); val m = dEdit("M3U / M3U8 URL"); val e = dEdit("EPG URL (optional)")
+        showPanel("Add M3U Playlist", listOf(n, m, e), listOf(
             DBtn("Add", C_PUR, "plus") { d ->
-                d.dismiss()
-                if (m.text.isNotBlank()) {
+                val url = m.text.toString().trim()
+                if (url.isNotEmpty()) {
+                    d.dismiss()
                     val sid = newId(); val nm = n.text.toString().trim().ifEmpty { "Source ${sources.size + 1}" }
-                    sources = sources + Src(sid, nm, m.text.toString().trim())
+                    sources = sources + Src(sid, nm, url)
                     if (e.text.isNotBlank()) { epgs = epgs + Epg("o_$sid", "$nm EPG", e.text.toString().trim(), false, listOf(sid), sid); saveEpgs(epgs) }
                     saveSrcs(sources); activate(sources.lastIndex, true)
+                } else flash("Enter an M3U URL", 2500)
+            }), width = 680f, keyboard = true)
+    }
+
+    fun addXtreamSource() {
+        val n = dEdit("Name")
+        val server = dEdit("Server URL (http://host:port)")
+        val user = dEdit("Username")
+        val pass = dEdit("Password")
+        pass.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        showPanel("Add Xtream Codes", listOf(n, server, user, pass), listOf(
+            DBtn("Connect", C_PUR, "link") { d ->
+                val base = server.text.toString().trim().trimEnd('/')
+                    .replace(Regex("/(player_api\\.php|get\\.php|xmltv\\.php)$", RegexOption.IGNORE_CASE), "")
+                val u = user.text.toString().trim()
+                val p = pass.text.toString()
+                if (base.isBlank() || u.isBlank() || p.isBlank()) {
+                    flash("Enter Server URL, Username and Password", 3000)
+                } else {
+                    d.dismiss()
+                    val query = "username=${java.net.URLEncoder.encode(u, "UTF-8")}&password=${java.net.URLEncoder.encode(p, "UTF-8")}&type=m3u_plus&output=ts"
+                    val url = "$base/get.php?$query"
+                    val sid = newId(); val nm = n.text.toString().trim().ifEmpty { "Xtream ${sources.size + 1}" }
+                    sources = sources + Src(sid, nm, url)
+                    val epgUrl = "$base/xmltv.php?username=${java.net.URLEncoder.encode(u, "UTF-8")}&password=${java.net.URLEncoder.encode(p, "UTF-8")}"
+                    epgs = epgs.filterNot { it.owner == sid } + Epg("o_$sid", "$nm EPG", epgUrl, false, listOf(sid), sid)
+                    saveEpgs(epgs); saveSrcs(sources); activate(sources.lastIndex, true)
                 }
             }), width = 680f, keyboard = true)
+    }
+
+    fun pickPlaylistFile() {
+        try {
+            val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf(
+                    "audio/x-mpegurl", "application/vnd.apple.mpegurl", "application/x-mpegURL",
+                    "text/plain", "application/octet-stream"
+                ))
+            }
+            startActivityForResult(intent, USB_PLAYLIST_REQUEST)
+        } catch (e: Exception) {
+            flash("Could not open USB file picker: ${e.message ?: "error"}", 4000)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != USB_PLAYLIST_REQUEST || resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            val flags = data.flags and (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            try { contentResolver.takePersistableUriPermission(uri, flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            val sid = newId()
+            val displayName = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')?.ifBlank { null } ?: "USB Playlist"
+            sources = sources + Src(sid, displayName.substringBeforeLast('.', displayName), uri.toString())
+            saveSrcs(sources)
+            chCache.remove(sid)
+            activate(sources.lastIndex, true)
+        } catch (e: Exception) {
+            flash("USB import failed: ${e.message ?: "could not read file"}", 4000)
+        }
     }
 
     val numRun = Runnable { numV.visibility = View.GONE; val n = numBuf.toIntOrNull(); numBuf = ""; if (n != null) channels.firstOrNull { it.num == n }?.let { if (it != cur) play(it, true) } }   // typing the channel already on does nothing
