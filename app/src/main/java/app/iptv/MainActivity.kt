@@ -54,7 +54,7 @@ import org.json.JSONObject
 
 const val PORT = 8765
 const val UI_ALPHA = 0.98f   // with the blur off: 1.0 = solid; lower = more see-through
-const val REVERSED = true   // Telia style: higher channel numbers above, UP = higher. Set false for normal order.
+const val REVERSED = false   // Telia style: higher channel numbers above, UP = higher. Set false for normal order.
 const val ROW_SCALE = 0.95f // 1.0 = original layout; lower = rows slightly shorter, so the options bar, info box and chips sit higher (everything stays aligned)
 
 class MainActivity : Activity() {
