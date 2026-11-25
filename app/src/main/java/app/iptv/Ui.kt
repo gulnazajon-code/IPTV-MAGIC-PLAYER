@@ -556,7 +556,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             tile(c, ch, 22 * U, y + 8 * U, logoW - 30 * U, rh * 0.62f, if (ch == a.cur && !on) FILL else 0)
             val tag = if (a.multi()) (a.sources.find { it.id == ch.src }?.let { "  ·  ${it.name}" } ?: "") else ""
             val nm = "${ch.num}: ${ch.name}$tag"
-            txt(c, nm, 22 * U, y + rh * 0.88f, logoW - 30 * U, 23f, if (on && T.redFocus) ONF2 else SEC, 600, Paint.Align.CENTER)
+            txt(c, nm, 22 * U, y + rh * 0.96f, logoW - 30 * U, 23f, if (on && T.redFocus) ONF2 else SEC, 600, Paint.Align.CENTER)
             stxt(c, pr?.title ?: "", tx, y + rh * 0.50f - 11 * U, tmax, 31f, WHITE, 600, on)
             if (pr != null) {
                 txt(c, "${a.hm.format(pr.start)} – ${a.hm.format(pr.stop)}" + (if (on) "  ·  ${minLeft(pr)} min left" else ""), tx, y + rh * 0.74f - 8 * U, tmax, 22f, if (on && T.redFocus) ONF2 else SEC)
