@@ -114,10 +114,20 @@ ask('Remove '+(n||'this item')+'?','It is removed when you press Save.',function
 </script>"""
 
 fun MainActivity.page(msg: String?): String {
-    val json = JSONArray().apply { sources.forEach { sc -> put(JSONObject().put("i", sc.id).put("n", sc.name).put("m", sc.m3u).put("e", epgs.firstOrNull { e -> e.owner == sc.id }?.url ?: "")) } }.toString().replace("</", "<\\/")
+    val json = JSONArray().apply {
+        sources.forEach { sc ->
+            put(JSONObject().put("i", sc.id).put("n", sc.name).put("m", sc.m3u)
+                .put("e", epgs.firstOrNull { e -> e.owner == sc.id }?.url ?: ""))
+        }
+    }.toString().replace("</", "<\\/")
     return """<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><meta name=color-scheme content=dark><title>LiteTV playlists</title>$iconLink
-$css<body><div class=hd>$logoSvg<h2>LiteTV</h2></div>${tabs(0)}${if (msg != null) "<p class=msg>$msg</p>" else ""}
-<form method=post><div id=rows></div>
+$css
+<style>
+.kind{display:flex;gap:8px;margin:8px 0 12px}.kind button{flex:1}.kind .chosen{background:#fff;color:#000}
+.xtfields{display:none}.hint{font-size:13px;color:var(--sec);line-height:1.45;margin:8px 0}
+</style>
+<body><div class=hd>$logoSvg<h2>LiteTV</h2></div>${tabs(0)}${if (msg != null) "<p class=msg>$msg</p>" else ""}
+<form method=post id=playlistForm><div id=rows></div>
 <button type=button onclick="add({})">+ Add playlist</button>
 <button class=p style='margin-left:12px'>Save</button></form>
 <div class=card><b>Backup</b>
@@ -139,14 +149,43 @@ if(e.clientY<60)scrollBy(0,-12);if(e.clientY>innerHeight-60)scrollBy(0,12);
 if(p){var b=p.getBoundingClientRect();if(e.clientY<b.top+b.height/2)r.insertBefore(d,p)}
 if(n){var c=n.getBoundingClientRect();if(e.clientY>c.top+c.height/2)r.insertBefore(n,d)}};
 h.onpointerup=h.onpointercancel=function(){d.classList.remove('drag');h.onpointermove=null}}
+function toggleKind(d){var x=d.querySelector('.xtfields'),m=d.querySelector('.m3uField'),is=d.querySelector('.mode').value==='xtream';x.style.display=is?'block':'none';m.style.display=is?'none':'block'}
+function parseXtream(m){try{var u=new URL(m);if(!/get\.php$/i.test(u.pathname))return null;
+var user=u.searchParams.get('username'),pass=u.searchParams.get('password');if(!user||!pass)return null;
+var base=u.origin+u.pathname.replace(/\/get\.php$/i,'');return {base:base,user:user,pass:pass}}catch(e){return null}}
 function add(s){var d=document.createElement('div');d.className='card';
-d.innerHTML='<div class=top><span class=hdl>&#9776;</span><span><button type=button class=a onclick="mv(this,-1)">&#9650;</button><button type=button class=a onclick="mv(this,1)">&#9660;</button></span></div><input type=hidden name=i><input name=n placeholder="Name"><input name=m placeholder="M3U URL"><input name=e placeholder="EPG URL for this playlist (optional)"><button type=button class=r onclick="del(this)">Remove</button>';
-var i=d.getElementsByTagName('input');i[0].value=s.i||'';i[1].value=s.n||'';i[2].value=s.m||'';i[3].value=s.e||'';
-var h=d.querySelector('.hdl');h.onpointerdown=function(ev){drag(ev,d)};document.getElementById('rows').appendChild(d)}
+d.innerHTML='<div class=top><span class=hdl>&#9776;</span><span><button type=button class=a onclick="mv(this,-1)">&#9650;</button><button type=button class=a onclick="mv(this,1)">&#9660;</button></span></div>'+
+'<input type=hidden name=i><input name=n placeholder="Name">'+
+'<div class=kind><button type=button class=chosen data-kind=m3u>M3U URL</button><button type=button data-kind=xtream>Xtream Codes</button></div>'+
+'<select class=mode style="display:none"><option value=m3u>M3U</option><option value=xtream>Xtream</option></select>'+
+'<div class=m3uField><input class=m3uInput placeholder="M3U URL"></div>'+
+'<div class=xtfields><input class=server placeholder="Server URL (http://host:port)"><input class=user placeholder="Username"><input class=pass type=password placeholder="Password"></div>'+
+'<input name=e placeholder="EPG URL for this playlist (optional)">'+
+'<p class=hint>Xtream login is converted to the provider\'s standard M3U and XMLTV endpoints. Credentials are stored in this TV\'s playlist URL and included in backup files.</p>'+
+'<button type=button class=r onclick="del(this)">Remove</button>';
+var i=d.querySelector('input[name=i]'),n=d.querySelector('input[name=n]'),m=d.querySelector('.m3uInput'),e=d.querySelector('input[name=e]');
+i.value=s.i||'';n.value=s.n||'';m.value=s.m||'';e.value=s.e||'';
+var x=parseXtream(s.m||'');if(x){d.querySelector('.mode').value='xtream';d.querySelector('.server').value=x.base;d.querySelector('.user').value=x.user;d.querySelector('.pass').value=x.pass}
+d.querySelectorAll('.kind button').forEach(function(b){b.onclick=function(){d.querySelector('.mode').value=b.dataset.kind;d.querySelectorAll('.kind button').forEach(function(q){q.classList.toggle('chosen',q===b)});toggleKind(d)}});
+toggleKind(d);
+var h=d.querySelector('.hdl');h.onpointerdown=function(ev){drag(ev,d)};
+document.getElementById('rows').appendChild(d)}
+document.getElementById('playlistForm').addEventListener('submit',function(ev){
+var cards=document.querySelectorAll('#rows>.card');
+for(var j=0;j<cards.length;j++){var d=cards[j];if(d.querySelector('.mode').value!=='xtream'){d.querySelector('input[name=m]')?.remove();var inp=document.createElement('input');inp.type='hidden';inp.name='m';inp.value=d.querySelector('.m3uInput').value.trim();d.appendChild(inp);continue}
+var base=d.querySelector('.server').value.trim().replace(/\/+$/,'');
+var user=d.querySelector('.user').value.trim(),pass=d.querySelector('.pass').value;
+if(!base||!user||!pass){ev.preventDefault();alert('Enter Server URL, Username and Password for every Xtream playlist.');return}
+base=base.replace(/\/(player_api\.php|get\.php|xmltv\.php)$/i,'');
+var ep=new URLSearchParams({username:user,password:pass,type:'m3u_plus',output:'ts'});
+var url=base+'/get.php?'+ep.toString();
+var mi=document.createElement('input');mi.type='hidden';mi.name='m';mi.value=url;d.appendChild(mi);
+if(!d.querySelector('input[name=e]').value.trim()){d.querySelector('input[name=e]').value=base+'/xmltv.php?'+new URLSearchParams({username:user,password:pass}).toString()}
+}
+});
 var S=$json;S.forEach(add);if(!S.length)add({})
 </script>"""
 }
-
 fun MainActivity.epgPage(msg: String?): String {
     val src = JSONArray().apply { sources.forEach { put(JSONObject().put("i", it.id).put("n", it.name)) } }.toString().replace("</", "<\\/")
     val eg = JSONArray().apply { epgs.filter { it.owner.isEmpty() }.forEach { e -> put(JSONObject().put("i", e.id).put("n", e.name).put("u", e.url).put("all", e.all).put("a", JSONArray(e.srcIds))) } }.toString().replace("</", "<\\/")
