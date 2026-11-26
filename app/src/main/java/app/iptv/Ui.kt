@@ -279,7 +279,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         val s = minOf(w * 0.76f / b.width, h * 0.76f / b.height); val bw = b.width * s; val bh = b.height * s
         // Keep every channel logo inside its own tile and optically lower it slightly.
         // The frame, tile size and channel-row geometry are unchanged.
-        val cy = y + h * 0.58f
+        val cy = y + h * 0.90f
         p.shader = null; p.color = -1; c.drawBitmap(b, null, RectF(x + (w - bw) / 2, cy - bh / 2, x + (w + bw) / 2, cy + bh / 2), p)
     }
     // the channel that is playing: a small red dot inside the top-right corner of its logo box (list and guide)
