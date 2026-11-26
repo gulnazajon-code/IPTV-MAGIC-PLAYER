@@ -81,8 +81,9 @@ fun MainActivity.saveEpgs(l: List<Epg>) {
 fun MainActivity.epgUrls(s: Src): List<String> {
     val m = epgs.filter { it.all || s.id in it.srcIds }.map { it.url.trim() }.filter { it.startsWith("http") }.distinct()
     val fromHeader = prefs.getString("auto_" + hx(s.m3u), "")!!.split(" ").filter { it.startsWith("http") }
-    val fromCatalogue = prefs.getString("auto_api_epg_" + s.id, "")!!.split(" ").filter { it.startsWith("http") }
-    return (m.ifEmpty { fromHeader } + fromCatalogue).distinct()
+    // No built-in/catalogue EPG fallback: use only a manually assigned URL or
+    // the EPG URL explicitly declared in the customer's M3U header.
+    return (m.ifEmpty { fromHeader }).distinct()
 }
 
 fun MainActivity.hx(u: String) = Integer.toHexString(u.hashCode())
