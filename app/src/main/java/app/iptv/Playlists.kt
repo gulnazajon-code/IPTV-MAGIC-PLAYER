@@ -80,9 +80,7 @@ fun MainActivity.saveEpgs(l: List<Epg>) {
 // EPGs assigned to this playlist (or flagged "all"); none assigned = the url-tvg found in the M3U header
 fun MainActivity.epgUrls(s: Src): List<String> {
     val m = epgs.filter { it.all || s.id in it.srcIds }.map { it.url.trim() }.filter { it.startsWith("http") }.distinct()
-    val fromHeader = prefs.getString("auto_" + hx(s.m3u), "")!!.split(" ").filter { it.startsWith("http") }
-    val fromCatalogue = prefs.getString("auto_api_epg_" + s.id, "")!!.split(" ").filter { it.startsWith("http") }
-    return (m.ifEmpty { fromHeader } + fromCatalogue).distinct()
+    return if (m.isNotEmpty()) m else prefs.getString("auto_" + hx(s.m3u), "")!!.split(" ").filter { it.startsWith("http") }
 }
 
 fun MainActivity.hx(u: String) = Integer.toHexString(u.hashCode())
@@ -168,9 +166,8 @@ fun MainActivity.loadPlaylist(s: Src, refresh: Boolean): List<Ch> = synchronized
             all.addAll(f.useLines { parseM3u(it).toList() }.map { c -> c.copy(src = s.id) })
         }
     }
-    val enriched = if (all.isNotEmpty()) enrichChannelsAutomatically(s, all) else all
-    if (enriched.isNotEmpty()) chCache[s.id] = enriched
-    enriched
+    if (all.isNotEmpty()) chCache[s.id] = all
+    all
 }
 
 // the hourly check while the app is on screen (and once more each time you come back to it)

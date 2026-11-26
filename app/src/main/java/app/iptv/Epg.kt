@@ -60,9 +60,7 @@ fun MainActivity.epgChanged() {
 fun MainActivity.syncScope() { if (scopeNow() != scope) epgChanged() }
 
 // the guide keys a playlist channel can be found under (best first), see idKeys at the top of the file
-fun MainActivity.keysOf(c: Ch): List<String> = keyCache.getOrPut(c.id) {
-    (idKeys(c.id) + if (c.guideId.isNotBlank()) idKeys(c.guideId) else emptyList()).distinct()
-}
+fun MainActivity.keysOf(c: Ch): List<String> = keyCache.getOrPut(c.id) { idKeys(c.id) }
 
 // programmes of one channel (all days kept), read from the database the first time and then remembered for a while;
 // the channel's keys are tried one after the other until one of them has programmes
