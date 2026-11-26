@@ -277,10 +277,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         val b = a.logoOf(ch)
         if (b == null) { txt(c, ch.name, x + w / 2, y + h / 2, w - 12 * U, 22f, WHITE, 700, Paint.Align.CENTER); return }
         val s = minOf(w * 0.76f / b.width, h * 0.76f / b.height); val bw = b.width * s; val bh = b.height * s
-        // Keep every channel logo inside its own tile and optically lower it slightly.
-        // The frame, tile size and channel-row geometry are unchanged.
-        val cy = y + h * 0.90f
-        p.shader = null; p.color = -1; c.drawBitmap(b, null, RectF(x + (w - bw) / 2, cy - bh / 2, x + (w + bw) / 2, cy + bh / 2), p)
+        p.shader = null; p.color = -1; c.drawBitmap(b, null, RectF(x + (w - bw) / 2, y + (h - bh) / 2, x + (w + bw) / 2, y + (h + bh) / 2), p)
     }
     // the channel that is playing: a small red dot inside the top-right corner of its logo box (list and guide)
     fun hdr(c: Canvas, s: String, x: Float, cy: Float, maxW: Float) {
@@ -550,13 +547,13 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         val hy = M + (vp - listTop(vp) + jh) * rh   // the highlight's row: fixed in slot S, except at the start of the list
         if (n > 0) {   // the highlight and the selected logo's grey box stay put; the logos slide through them
             val y = hy; if (T.redFocus) rr(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR, FOC) else { rr(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR, SELBG); outline(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR) }
-            rr(c, 22 * U, y + 8 * U, logoW - 30 * U, rh * 0.62f, 10 * U, FILL)
+            rr(c, 22 * U, y + (rh - rh * 0.62f) / 2f, logoW - 30 * U, rh * 0.62f, 10 * U, FILL)
         }
         for (s in 0..8) {
             val vi = s + di; val y = M + (s - df) * rh
             if (isSeam(vi)) { seam(c, 24 * U, lw - 24 * U, y + rh / 2, 36 * U); continue }
             val ch = visCh(vi) ?: continue; val pr = a.now(ch); val on = vi == vp
-            tile(c, ch, 22 * U, y + 8 * U, logoW - 30 * U, rh * 0.62f, if (ch == a.cur && !on) FILL else 0)
+            tile(c, ch, 22 * U, y + (rh - rh * 0.62f) / 2f, logoW - 30 * U, rh * 0.62f, if (ch == a.cur && !on) FILL else 0)
             val tag = if (a.multi()) (a.sources.find { it.id == ch.src }?.let { "  ·  ${it.name}" } ?: "") else ""
             val nm = "${ch.num}: ${ch.name}$tag"
             txt(c, nm, tx, y + rh * 0.88f, tmax, 23f, if (on && T.redFocus) ONF2 else SEC, 600, Paint.Align.LEFT)

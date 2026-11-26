@@ -993,35 +993,9 @@ class MainActivity : Activity() {
         }
         val d = showPanel("Playlists & TV Guides", listOf(body), listOf(
             DBtn("Add Playlist Here", C_PUR, "plus", "Choose M3U, Xtream Codes or USB") { it.dismiss(); choosePlaylistType() },
-            DBtn("Add EPG URL Manually", C_FIELD, "link", "Use one XMLTV guide URL for all playlists") { it.dismiss(); addManualEpgUrl() },
             DBtn("Reload", C_FIELD, "refresh", "Downloads the playlists, guides and logos again. If a download fails, the old copy is kept.") { it.dismiss(); Thread { clearLogoAndGuideCaches(); activate(act, true) }.start() }), width = 680f)
         d.setOnDismissListener { stopServer(); if (ui.mode == 3) { ui.touch(); ui.requestFocus() } }
         dlg = d
-    }
-
-    fun addManualEpgUrl() {
-        val name = dEdit("EPG name (optional)")
-        val url = dEdit("XMLTV EPG URL (http:// or https://)")
-        showPanel("Add EPG URL", listOf(name, url), listOf(
-            DBtn("Save EPG", C_PUR, "check") { d ->
-                val u = url.text.toString().trim()
-                val parsed = try { android.net.Uri.parse(u) } catch (_: Exception) { null }
-                if (parsed == null || (parsed.scheme != "http" && parsed.scheme != "https") || parsed.host.isNullOrBlank()) {
-                    flash("Enter a valid HTTP/HTTPS XMLTV URL", 3000)
-                } else if (sources.isEmpty()) {
-                    flash("Add a playlist first", 2500)
-                } else {
-                    val nm = name.text.toString().trim().ifEmpty { "Manual EPG" }
-                    val allIds = sources.map { it.id }
-                    // Replace the previous global manual guide instead of accumulating duplicates.
-                    epgs = epgs.filterNot { it.id == "manual_global_epg" } +
-                        Epg("manual_global_epg", nm, u, true, allIds, "")
-                    saveEpgs(epgs)
-                    d.dismiss()
-                    flash("EPG URL saved. Updating guide…", 3000)
-                    Thread { epgAt.remove(u); activate(act, true) }.start()
-                }
-            }), width = 680f, keyboard = true)
     }
 
     private val USB_PLAYLIST_REQUEST = 7401
