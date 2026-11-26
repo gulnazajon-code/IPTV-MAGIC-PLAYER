@@ -323,17 +323,6 @@ class MainActivity : Activity() {
                     pv.postDelayed(retryRun, wait)
                 } else flashMid("$head\n${errText(e)}\nGave up. Select the channel again to retry", 10000)
             }
-            // Keep a concise, privacy-safe record of audio formats exposed by the stream.
-            // This helps identify unsupported codecs without changing track selection or playback.
-            override fun onTracksChanged(tracks: Tracks) {
-                for (group in tracks.groups) {
-                    if (group.type != C.TRACK_TYPE_AUDIO) continue
-                    for (i in 0 until group.length) {
-                        val f = group.getTrackFormat(i)
-                        logErr("Audio track: mime=${f.sampleMimeType ?: "?"}, codec=${f.codecs ?: "?"}, lang=${f.language ?: "und"}, channels=${f.channelCount}, rate=${f.sampleRate}, selected=${group.isTrackSelected(i)}")
-                    }
-                }
-            }
             override fun onRenderedFirstFrame() { mainFrame() }
             override fun onPlaybackStateChanged(st: Int) {
                 pv.removeCallbacks(loadRun)
