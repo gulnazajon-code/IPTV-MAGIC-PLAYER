@@ -993,42 +993,38 @@ class MainActivity : Activity() {
         }
         val d = showPanel("Playlists & TV Guides", listOf(body), listOf(
             DBtn("Add Playlist Here", C_PUR, "plus", "Choose M3U, Xtream Codes or USB") { it.dismiss(); choosePlaylistType() },
-            DBtn("Add EPG URL Manually", C_PUR, "link", "Add an XMLTV / EPG URL and use it for all playlists") { it.dismiss(); addManualEpgUrl() },
+            DBtn("Add EPG URL Manually", C_FIELD, "link", "Use one XMLTV guide URL for all playlists") { it.dismiss(); addManualEpgUrl() },
             DBtn("Reload", C_FIELD, "refresh", "Downloads the playlists, guides and logos again. If a download fails, the old copy is kept.") { it.dismiss(); Thread { clearLogoAndGuideCaches(); activate(act, true) }.start() }), width = 680f)
         d.setOnDismissListener { stopServer(); if (ui.mode == 3) { ui.touch(); ui.requestFocus() } }
         dlg = d
     }
 
-    private val USB_PLAYLIST_REQUEST = 7401
-
     fun addManualEpgUrl() {
-        val name = dEdit("EPG name")
-        val url = dEdit("EPG URL (XMLTV / XMLTV.GZ)")
-        showPanel("Add EPG Source", listOf(name, url), listOf(
+        val name = dEdit("EPG name (optional)")
+        val url = dEdit("XMLTV EPG URL (http:// or https://)")
+        showPanel("Add EPG URL", listOf(name, url), listOf(
             DBtn("Save EPG", C_PUR, "check") { d ->
-                val link = url.text.toString().trim()
-                if (!(link.startsWith("https://", true) || link.startsWith("http://", true))) {
-                    flash("Enter a valid HTTP or HTTPS EPG URL", 2800)
+                val u = url.text.toString().trim()
+                val parsed = try { android.net.Uri.parse(u) } catch (_: Exception) { null }
+                if (parsed == null || (parsed.scheme != "http" && parsed.scheme != "https") || parsed.host.isNullOrBlank()) {
+                    flash("Enter a valid HTTP/HTTPS XMLTV URL", 3000)
+                } else if (sources.isEmpty()) {
+                    flash("Add a playlist first", 2500)
                 } else {
-                    val label = name.text.toString().trim().ifEmpty { "Manual EPG" }
-                    val clean = epgs.filterNot { it.id == "manual_global_" + hx(link) }
-                    epgs = clean + Epg("manual_global_" + hx(link), label, link, true, emptyList(), "")
+                    val nm = name.text.toString().trim().ifEmpty { "Manual EPG" }
+                    val allIds = sources.map { it.id }
+                    // Replace the previous global manual guide instead of accumulating duplicates.
+                    epgs = epgs.filterNot { it.id == "manual_global_epg" } +
+                        Epg("manual_global_epg", nm, u, true, allIds, "")
                     saveEpgs(epgs)
                     d.dismiss()
-                    epgChanged()
-                    Thread {
-                        try {
-                            val urls = sources.toList().flatMap { epgUrls(it) }.distinct()
-                            ensureEpg(urls, true, true)
-                            runOnUiThread { epgChanged(); flash("EPG source saved") }
-                        } catch (e: Exception) {
-                            logErr("Manual EPG update failed: " + (e.message ?: e.javaClass.simpleName))
-                            runOnUiThread { flash("EPG saved; download failed. Check the URL and network.", 3500) }
-                        }
-                    }.start()
+                    flash("EPG URL saved. Updating guide…", 3000)
+                    Thread { epgAt.remove(u); activate(act, true) }.start()
                 }
             }), width = 680f, keyboard = true)
     }
+
+    private val USB_PLAYLIST_REQUEST = 7401
 
     fun choosePlaylistType() {
         showPanel("Add Playlist", emptyList(), listOf(

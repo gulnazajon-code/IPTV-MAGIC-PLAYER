@@ -276,13 +276,11 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     fun drawLogo(c: Canvas, ch: Ch, x: Float, y: Float, w: Float, h: Float) {
         val b = a.logoOf(ch)
         if (b == null) { txt(c, ch.name, x + w / 2, y + h / 2, w - 12 * U, 22f, WHITE, 700, Paint.Align.CENTER); return }
-        // Keep every station logo inside the same visual safe-area. A slight downward optical
-        // offset corrects top-heavy transparent padding in some broadcaster logo PNGs.
-        val s = minOf(w * 0.72f / b.width, h * 0.72f / b.height)
-        val bw = b.width * s; val bh = b.height * s
-        val top = y + (h - bh) / 2 + h * 0.035f
-        p.shader = null; p.color = -1
-        c.drawBitmap(b, null, RectF(x + (w - bw) / 2, top, x + (w + bw) / 2, top + bh), p)
+        val s = minOf(w * 0.76f / b.width, h * 0.76f / b.height); val bw = b.width * s; val bh = b.height * s
+        // Keep every channel logo inside its own tile and optically lower it slightly.
+        // The frame, tile size and channel-row geometry are unchanged.
+        val cy = y + h * 0.58f
+        p.shader = null; p.color = -1; c.drawBitmap(b, null, RectF(x + (w - bw) / 2, cy - bh / 2, x + (w + bw) / 2, cy + bh / 2), p)
     }
     // the channel that is playing: a small red dot inside the top-right corner of its logo box (list and guide)
     fun hdr(c: Canvas, s: String, x: Float, cy: Float, maxW: Float) {
