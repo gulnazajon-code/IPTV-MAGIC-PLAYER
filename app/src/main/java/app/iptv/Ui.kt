@@ -547,13 +547,13 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         val hy = M + (vp - listTop(vp) + jh) * rh   // the highlight's row: fixed in slot S, except at the start of the list
         if (n > 0) {   // the highlight and the selected logo's grey box stay put; the logos slide through them
             val y = hy; if (T.redFocus) rr(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR, FOC) else { rr(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR, SELBG); outline(c, 12 * U, y + 6 * U, lw - 24 * U, rh - 12 * U, FR) }
-            rr(c, 22 * U, y + 8 * U, logoW - 30 * U, rh * 0.62f, 10 * U, FILL)
+            rr(c, 22 * U, y + (rh - rh * 0.62f) / 2f, logoW - 30 * U, rh * 0.62f, 10 * U, FILL)
         }
         for (s in 0..8) {
             val vi = s + di; val y = M + (s - df) * rh
             if (isSeam(vi)) { seam(c, 24 * U, lw - 24 * U, y + rh / 2, 36 * U); continue }
             val ch = visCh(vi) ?: continue; val pr = a.now(ch); val on = vi == vp
-            tile(c, ch, 22 * U, y + 8 * U, logoW - 30 * U, rh * 0.62f, if (ch == a.cur && !on) FILL else 0)
+            tile(c, ch, 22 * U, y + (rh - rh * 0.62f) / 2f, logoW - 30 * U, rh * 0.62f, if (ch == a.cur && !on) FILL else 0)
             val tag = if (a.multi()) (a.sources.find { it.id == ch.src }?.let { "  ·  ${it.name}" } ?: "") else ""
             val nm = "${ch.num}: ${ch.name}$tag"
             txt(c, nm, tx, y + rh * 0.88f, tmax, 23f, if (on && T.redFocus) ONF2 else SEC, 600, Paint.Align.LEFT)

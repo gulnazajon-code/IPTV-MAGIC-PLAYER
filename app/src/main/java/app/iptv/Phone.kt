@@ -374,9 +374,29 @@ fun MainActivity.handle(c: java.net.Socket) {
                     val all = epgs.filter { it.owner.isEmpty() } + own
                     saveSrcs(res); saveEpgs(all)
                     runOnUiThread {
-                        val curId = sources.getOrNull(act)?.id   // the list may have been reordered: keep the same playlist active
-                        sources = res; epgs = all; act = maxOf(0, res.indexOfFirst { it.id == curId })
-                        if (res.isEmpty()) settings() else activate(act, true)
+                        val curId = sources.getOrNull(act)?.id   // keep the same playlist active if it still exists
+                        val oldSources = sources
+                        val changedIds = (oldSources.map { it.id } + res.map { it.id }).distinct().filter { id ->
+                            oldSources.firstOrNull { it.id == id }?.m3u != res.firstOrNull { it.id == id }?.m3u
+                        }
+                        // Drop parsed channel memory for removed/edited URLs before the next screen refresh.
+                        changedIds.forEach { chCache.remove(it) }
+                        sources = res
+                        epgs = all
+                        act = res.indexOfFirst { it.id == curId }.let { if (it >= 0) it else 0 }
+                        if (res.isEmpty()) {
+                            chCache.clear()
+                            channels = emptyList()
+                            shown = emptyList()
+                            groups = listOf("★ Favorites", "All")
+                            grp = 1
+                            searching = false
+                            ui.close()
+                            cleanCache()
+                            settings()
+                        } else {
+                            activate(act, true)
+                        }
                     }
                     send(page("Saved. Loading on TV..."))
                 }

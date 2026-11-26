@@ -43,7 +43,7 @@ import java.util.zip.GZIPInputStream
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Ch(val id: String, val name: String, val group: String, val url: String, val logo: String, val num: Int, val src: String = "", val catchup: String = "", val cSrc: String = "", val cDays: Int = 0)
+data class Ch(val id: String, val name: String, val group: String, val url: String, val logo: String, val num: Int, val src: String = "", val catchup: String = "", val cSrc: String = "", val cDays: Int = 0, val guideId: String = "")
 data class Prog(val start: Long, val stop: Long, val title: String, val desc: String)
 data class Src(val id: String, val name: String, val m3u: String)
 data class Epg(val id: String, val name: String, val url: String, val all: Boolean, val srcIds: List<String>, val owner: String = "")
