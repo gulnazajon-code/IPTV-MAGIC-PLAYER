@@ -993,12 +993,42 @@ class MainActivity : Activity() {
         }
         val d = showPanel("Playlists & TV Guides", listOf(body), listOf(
             DBtn("Add Playlist Here", C_PUR, "plus", "Choose M3U, Xtream Codes or USB") { it.dismiss(); choosePlaylistType() },
+            DBtn("Add EPG URL Manually", C_PUR, "link", "Add an XMLTV / EPG URL and use it for all playlists") { it.dismiss(); addManualEpgUrl() },
             DBtn("Reload", C_FIELD, "refresh", "Downloads the playlists, guides and logos again. If a download fails, the old copy is kept.") { it.dismiss(); Thread { clearLogoAndGuideCaches(); activate(act, true) }.start() }), width = 680f)
         d.setOnDismissListener { stopServer(); if (ui.mode == 3) { ui.touch(); ui.requestFocus() } }
         dlg = d
     }
 
     private val USB_PLAYLIST_REQUEST = 7401
+
+    fun addManualEpgUrl() {
+        val name = dEdit("EPG name")
+        val url = dEdit("EPG URL (XMLTV / XMLTV.GZ)")
+        showPanel("Add EPG Source", listOf(name, url), listOf(
+            DBtn("Save EPG", C_PUR, "check") { d ->
+                val link = url.text.toString().trim()
+                if (!(link.startsWith("https://", true) || link.startsWith("http://", true))) {
+                    flash("Enter a valid HTTP or HTTPS EPG URL", 2800)
+                } else {
+                    val label = name.text.toString().trim().ifEmpty { "Manual EPG" }
+                    val clean = epgs.filterNot { it.id == "manual_global_" + hx(link) }
+                    epgs = clean + Epg("manual_global_" + hx(link), label, link, true, emptyList(), "")
+                    saveEpgs(epgs)
+                    d.dismiss()
+                    epgChanged()
+                    Thread {
+                        try {
+                            val urls = sources.toList().flatMap { epgUrls(it) }.distinct()
+                            ensureEpg(urls, true, true)
+                            runOnUiThread { epgChanged(); flash("EPG source saved") }
+                        } catch (e: Exception) {
+                            logErr("Manual EPG update failed: " + (e.message ?: e.javaClass.simpleName))
+                            runOnUiThread { flash("EPG saved; download failed. Check the URL and network.", 3500) }
+                        }
+                    }.start()
+                }
+            }), width = 680f, keyboard = true)
+    }
 
     fun choosePlaylistType() {
         showPanel("Add Playlist", emptyList(), listOf(
