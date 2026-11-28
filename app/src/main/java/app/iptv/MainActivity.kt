@@ -58,7 +58,7 @@ const val REVERSED = false   // Telia style: higher channel numbers above, UP = 
 const val ROW_SCALE = 0.95f // 1.0 = original layout; lower = rows slightly shorter, so the options bar, info box and chips sit higher (everything stays aligned)
 
 class MainActivity : Activity() {
-    lateinit var root: FrameLayout; lateinit var pv: PlayerView; lateinit var pip: Pip; lateinit var ghost: Box; lateinit var heldV: TextView; lateinit var osd: TextView; lateinit var numV: TextView; lateinit var ui: Ui; lateinit var snow: Snow; lateinit var blurLayer: BlurLayer; lateinit var banner: Banner; lateinit var msg: TextView; lateinit var spin: ProgressBar
+    lateinit var root: FrameLayout; lateinit var pv: PlayerView; var phoneUi: PhonePlayerUi? = null; lateinit var pip: Pip; lateinit var ghost: Box; lateinit var heldV: TextView; lateinit var osd: TextView; lateinit var numV: TextView; lateinit var ui: Ui; lateinit var snow: Snow; lateinit var blurLayer: BlurLayer; lateinit var banner: Banner; lateinit var msg: TextView; lateinit var spin: ProgressBar
     lateinit var player: ExoPlayer; lateinit var prefs: SharedPreferences
     lateinit var catchupBar: CatchupBar
     var channels = listOf<Ch>(); var shown = listOf<Ch>(); var groups = listOf("★ Favorites", "All")
@@ -256,7 +256,12 @@ class MainActivity : Activity() {
         setContentView(root); refreshTheme()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
-        if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
+        if (isPhoneFormFactor()) {
+            phoneUi = PhonePlayerUi(this).also { it.install() }
+        }
+        if (sources.isEmpty()) {
+            if (phoneUi == null) settings() else phoneUi?.refresh()
+        } else activate(prefs.getInt("act", 0), false, true)
     }
 
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
@@ -451,10 +456,11 @@ class MainActivity : Activity() {
         groups = listOf("★ Favorites", "All") + c.map { it.group }.distinct()
         val saved = if (boot) groups.indexOf(prefs.getString("grp", "All")) else -1   // remembered category (by name: every playlist has its own)
         selectGroup(if (saved >= 0) saved else if (keepFav && grp == 0) 0 else 1)   // switching playlist because a favorite was played: stay in Favorites
+        phoneUi?.refresh()
         val last = if (boot) c.firstOrNull { it.url == prefs.getString("last", null) } else null
         if (last != null) play(last)
         else if (ui.side) { ui.catSel = ui.catActive(); ui.plSel = ui.plActive(); ui.invalidate() }   // playlist picked in the side panels: keep them open
-        else if (boot || ui.mode != 0) ui.open(if (ui.mode == 2) 2 else 1)
+        else if (phoneUi == null && (boot || ui.mode != 0)) ui.open(if (ui.mode == 2) 2 else 1)
     }
 
     fun logoOf(c: Ch): Bitmap? {
@@ -825,6 +831,7 @@ class MainActivity : Activity() {
     fun startPlay(c: Ch, url: String, cp: Prog?, info: Boolean = false) {
         if (cur != null && cur != c) prev = cur
         cur = c; catchupProg = cp
+        phoneUi?.refresh()
         catchupSrc = if (cp != null) url else null
         if (cp != null) { catchupBar.resetThumbs(); catchupBar.target = -1L; catchupBar.show() } else catchupBar.visibility = View.GONE
         errShown = false; retryN = 0; hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun)
