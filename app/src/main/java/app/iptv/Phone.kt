@@ -107,10 +107,8 @@ fun MainActivity.phoneLocalize(html: String): String {
         "ru" -> mapOf(
             "Playlists" to "Плейлисты", "Shared EPGs" to "Общие EPG", "Favorites" to "Избранное",
             "Add playlist" to "Добавить плейлист", "Save" to "Сохранить", "Backup" to "Резервная копия",
-            "Playlists, EPGs and favorites in one file. Download it here, then restore it on your other TVs. Restoring replaces the lists on that TV." to "Плейлисты, EPG и избранное в одном файле. Скачайте файл и восстановите его на другом телевизоре. Восстановление заменит списки на этом ТВ.",
             "Download backup" to "Скачать копию", "Choose a backup file first." to "Сначала выберите файл резервной копии.",
             "Restore from file" to "Восстановить из файла", "Restore backup?" to "Восстановить копию?",
-            "This replaces the playlists, EPGs and favorites on this TV with the ones in the file." to "Плейлисты, EPG и избранное на этом ТВ будут заменены данными из файла.",
             "Restore" to "Восстановить", "Cancel" to "Отмена", "Remove" to "Удалить",
             "Name" to "Название", "M3U URL" to "Ссылка M3U", "Xtream Codes" to "Xtream Codes",
             "Server URL (http://host:port)" to "Адрес сервера (http://host:port)", "Username" to "Имя пользователя",
@@ -121,21 +119,15 @@ fun MainActivity.phoneLocalize(html: String): String {
             "Saved. EPG updating on TV..." to "Сохранено. EPG обновляется на ТВ...",
             "Saved on TV" to "Сохранено на ТВ", "Could not reach the TV" to "Нет связи с телевизором",
             "Top" to "Вверх", "channel" to "канал", "channels" to "каналов",
-            "No favorites yet. Add channels on the TV with \"Add to favorites\"." to "Избранного пока нет. Добавьте каналы на ТВ через «Добавить в избранное».",
-            "Drag a group by the handle, or use Top / the arrows. The TV updates as soon as you let go. Top of this list = lowest channel numbers." to "Перетаскивайте группы за значок или используйте кнопки. ТВ обновится сразу после отпускания. Вверху списка — каналы с наименьшими номерами.",
-            "The TV sorts favorites by " to "ТВ сортирует избранное по ", " right now. This order is saved, but it is only used when Favorites sort is Custom groups (TV: OK, Settings)." to ". Порядок сохранён, но используется только при сортировке «Свои группы» (ТВ: OK, Настройки).",
-            "Enter Server URL, Username and Password for every Xtream playlist." to "Введите адрес сервера, имя пользователя и пароль для каждого плейлиста Xtream.",
-            "Xtream login is converted to the provider's standard M3U and XMLTV endpoints. Credentials are stored in this TV's playlist URL and included in backup files." to "Вход Xtream преобразуется в стандартные адреса M3U и XMLTV провайдера. Данные сохраняются в ссылке плейлиста этого ТВ и включаются в резервную копию.",
-            "A shared EPG is added once and can be applied to all playlists or only some of them. An EPG that belongs to a single playlist is set on the playlists page. A playlist with no EPG at all uses the one in its M3U header, if it has one." to "Общий EPG добавляется один раз и применяется ко всем или выбранным плейлистам. EPG для одного плейлиста задаётся на странице плейлистов. Если EPG не указан, используется адрес из заголовка M3U, если он есть.",
-            "Drag a group by the handle" to "Перетаскивайте группу за значок"
+            "No favorites yet. Add channels on the TV with \\"Add to favorites\\"." to "Избранного пока нет. Добавьте каналы на ТВ через «Добавить в избранное».",
+            "Playlists, EPGs and favorites in one file." to "Плейлисты, EPG и избранное в одном файле.",
+            "Backup" to "Резервная копия"
         )
         "tg" -> mapOf(
             "Playlists" to "Плейлистҳо", "Shared EPGs" to "EPG-и умумӣ", "Favorites" to "Дӯстдоштаҳо",
             "Add playlist" to "Иловаи плейлист", "Save" to "Сабт кардан", "Backup" to "Нусхаи эҳтиётӣ",
-            "Playlists, EPGs and favorites in one file. Download it here, then restore it on your other TVs. Restoring replaces the lists on that TV." to "Плейлистҳо, EPG ва дӯстдоштаҳо дар як файл. Файлро гиред ва дар телевизори дигар барқарор кунед. Барқароркунӣ рӯйхатҳоро иваз мекунад.",
             "Download backup" to "Гирифтани нусха", "Choose a backup file first." to "Аввал файли нусхаро интихоб кунед.",
             "Restore from file" to "Барқарор аз файл", "Restore backup?" to "Нусхаро барқарор мекунед?",
-            "This replaces the playlists, EPGs and favorites on this TV with the ones in the file." to "Плейлистҳо, EPG ва дӯстдоштаҳои телевизор бо маълумоти файл иваз мешаванд.",
             "Restore" to "Барқарор кардан", "Cancel" to "Бекор кардан", "Remove" to "Нест кардан",
             "Name" to "Ном", "M3U URL" to "Суроғаи M3U", "Xtream Codes" to "Xtream Codes",
             "Server URL (http://host:port)" to "Суроғаи сервер (http://host:port)", "Username" to "Логин",
@@ -146,21 +138,14 @@ fun MainActivity.phoneLocalize(html: String): String {
             "Saved. EPG updating on TV..." to "Сабт шуд. EPG дар ТВ нав мешавад...",
             "Saved on TV" to "Дар ТВ сабт шуд", "Could not reach the TV" to "Ба телевизор пайваст шуда нашуд",
             "Top" to "Боло", "channel" to "канал", "channels" to "канал",
-            "No favorites yet. Add channels on the TV with \"Add to favorites\"." to "Ҳоло дӯстдошта нест. Аз телевизор бо «Илова ба дӯстдоштаҳо» канал илова кунед.",
-            "Drag a group by the handle, or use Top / the arrows. The TV updates as soon as you let go. Top of this list = lowest channel numbers." to "Гурӯҳро бо нишона кашед ё тугмаҳои тирчаро истифода баред. ТВ баъди раҳо кардан нав мешавад. Болои рӯйхат — рақамҳои хурдтар.",
-            "The TV sorts favorites by " to "ТВ дӯстдоштаҳоро бо тартиби ", " right now. This order is saved, but it is only used when Favorites sort is Custom groups (TV: OK, Settings)." to " ҷудо мекунад. Ин тартиб сабт мешавад ва ҳангоми гурӯҳбандии фармоишӣ истифода мешавад.",
-            "Enter Server URL, Username and Password for every Xtream playlist." to "Барои ҳар плейлисти Xtream суроғаи сервер, логин ва паролро ворид кунед.",
-            "Xtream login is converted to the provider's standard M3U and XMLTV endpoints. Credentials are stored in this TV's playlist URL and included in backup files." to "Вуруди Xtream ба суроғаҳои стандартии M3U ва XMLTV табдил меёбад. Маълумот дар URL-и плейлист ва нусхаи эҳтиётӣ нигоҳ дошта мешавад.",
-            "A shared EPG is added once and can be applied to all playlists or only some of them. An EPG that belongs to a single playlist is set on the playlists page. A playlist with no EPG at all uses the one in its M3U header, if it has one." to "EPG-и умумиро як бор илова карда, ба ҳамаи плейлистҳо ё танҳо баъзеашон пайваст кардан мумкин аст. EPG-и алоҳида дар саҳифаи плейлистҳо гузошта мешавад. Агар EPG набошад, суроғаи дохили сарлавҳаи M3U истифода мешавад.",
-            "Drag a group by the handle" to "Гурӯҳро бо нишона кашед"
+            "No favorites yet. Add channels on the TV with \\"Add to favorites\\"." to "Ҳоло дӯстдошта нест. Аз телевизор бо «Илова ба дӯстдоштаҳо» канал илова кунед.",
+            "Playlists, EPGs and favorites in one file." to "Плейлистҳо, EPG ва дӯстдоштаҳо дар як файл."
         )
         "zh" -> mapOf(
             "Playlists" to "播放列表", "Shared EPGs" to "共享 EPG", "Favorites" to "收藏夹",
             "Add playlist" to "添加播放列表", "Save" to "保存", "Backup" to "备份",
-            "Playlists, EPGs and favorites in one file. Download it here, then restore it on your other TVs. Restoring replaces the lists on that TV." to "播放列表、EPG 和收藏内容保存在一个文件中。下载后可在其他电视上恢复。恢复会替换该电视上的列表。",
             "Download backup" to "下载备份", "Choose a backup file first." to "请先选择备份文件。",
             "Restore from file" to "从文件恢复", "Restore backup?" to "恢复备份？",
-            "This replaces the playlists, EPGs and favorites on this TV with the ones in the file." to "此操作将用文件中的内容替换电视上的播放列表、EPG 和收藏夹。",
             "Restore" to "恢复", "Cancel" to "取消", "Remove" to "删除",
             "Name" to "名称", "M3U URL" to "M3U 地址", "Xtream Codes" to "Xtream Codes",
             "Server URL (http://host:port)" to "服务器地址 (http://host:port)", "Username" to "用户名",
@@ -170,21 +155,35 @@ fun MainActivity.phoneLocalize(html: String): String {
             "Add shared EPG" to "添加共享 EPG", "Saved. Loading on TV..." to "已保存，正在电视上加载...",
             "Saved. EPG updating on TV..." to "已保存，正在电视上更新 EPG...",
             "Saved on TV" to "已在电视上保存", "Could not reach the TV" to "无法连接电视",
-            "Top" to "置顶", "channel" to "频道", "channels" to "个频道",
-            "No favorites yet. Add channels on the TV with \"Add to favorites\"." to "暂无收藏。请在电视上选择“添加到收藏夹”。",
-            "Drag a group by the handle, or use Top / the arrows. The TV updates as soon as you let go. Top of this list = lowest channel numbers." to "拖动手柄调整分组，或使用置顶/箭头。松开后电视立即更新。列表顶部为频道编号最小的项目。",
-            "Enter Server URL, Username and Password for every Xtream playlist." to "请为每个 Xtream 播放列表填写服务器地址、用户名和密码。",
-            "Xtream login is converted to the provider's standard M3U and XMLTV endpoints. Credentials are stored in this TV's playlist URL and included in backup files." to "Xtream 登录信息将转换为服务商标准 M3U 和 XMLTV 地址。凭据保存在电视播放列表地址及备份文件中。",
-            "A shared EPG is added once and can be applied to all playlists or only some of them. An EPG that belongs to a single playlist is set on the playlists page. A playlist with no EPG at all uses the one in its M3U header, if it has one." to "共享 EPG 添加一次即可应用于全部或部分播放列表。单个播放列表的 EPG 在播放列表页面设置。若未设置 EPG，则使用 M3U 文件头中提供的地址（如有）。",
-            "Drag a group by the handle" to "拖动分组手柄"
+            "Top" to "置顶", "channel" to "频道", "channels" to "个频道"
         )
         else -> emptyMap()
     }
-    var out = html
-    dict.entries.sortedByDescending { it.key.length }.forEach { (a,b) -> out = out.replace(a,b) }
-    // If the language is changed on the TV while the phone page is open, refresh
-    // the page automatically so every label follows the newly selected language.
-    return out + "<script>(function(){var lang='" + lang + "';setInterval(function(){fetch('/lang',{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){if(v!==lang)location.reload()}).catch(function(){});},3000)})();</script>"
+    if (dict.isEmpty()) return html
+    fun translateSegment(segment: String, inScript: Boolean = false): String {
+        var out = segment
+        for ((from, to) in dict.entries.sortedByDescending { it.key.length }) {
+            val pattern = if (inScript) {
+                Regex("(?<![A-Za-z0-9_$])" + Regex.escape(from) + "(?![A-Za-z0-9_$])")
+            } else Regex(Regex.escape(from))
+            out = pattern.replace(out) { to }
+        }
+        return out
+    }
+    // Translate visible markup and literal UI strings in scripts, but never identifiers,
+    // CSS selectors, function names, routes, or variable names.
+    val scriptOrStyle = Regex("(?is)<(script|style)\\b[^>]*>.*?</\\1>")
+    var cursor = 0
+    val result = StringBuilder()
+    for (m in scriptOrStyle.findAll(html)) {
+        result.append(translateSegment(html.substring(cursor, m.range.first)))
+        val block = m.value
+        result.append(if (block.startsWith("<script", true)) translateSegment(block, true) else block)
+        cursor = m.range.last + 1
+    }
+    result.append(translateSegment(html.substring(cursor)))
+    val translated = result.toString()
+    return translated + "<script>(function(){var lang='" + lang + "';setInterval(function(){fetch('/lang',{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){if(v!==lang)location.reload()}).catch(function(){});},3000)})();</script>"
 }
 
 // the three phone pages as an iOS segmented control under the logo; the page you are on is the raised white segment
@@ -199,7 +198,7 @@ o.querySelector('h3').textContent=title;o.querySelector('p').textContent=text;
 var b=o.getElementsByTagName('button');b[1].textContent=lab||'Remove';b[0].onclick=function(){o.remove()};b[1].onclick=function(){o.remove();yes()};
 document.body.appendChild(o)}
 function del(b){var d=b.closest('.card'),n=d.getElementsByTagName('input')[1].value.trim();
-ask('Remove '+(n||'this item')+'?','It is removed when you press Save.',function(){d.remove()})}
+ask('Remove '+(n||'this item')+'?','This item will be deleted from the TV.',function(){var f=d.closest('form');d.remove();if(f)f.requestSubmit()})}
 </script>"""
 
 fun MainActivity.page(msg: String?): String {
@@ -261,7 +260,8 @@ var h=d.querySelector('.hdl');h.onpointerdown=function(ev){drag(ev,d)};
 document.getElementById('rows').appendChild(d)}
 document.getElementById('playlistForm').addEventListener('submit',function(ev){
 var cards=document.querySelectorAll('#rows>.card');
-for(var j=0;j<cards.length;j++){var d=cards[j];if(d.querySelector('.mode').value!=='xtream'){d.querySelector('input[name=m]')?.remove();var inp=document.createElement('input');inp.type='hidden';inp.name='m';inp.value=d.querySelector('.m3uInput').value.trim();d.appendChild(inp);continue}
+for(var j=0;j<cards.length;j++){var d=cards[j];var nm=d.querySelector('input[name=n]').value.trim();if(!nm){d.querySelector('input[name=n]').focus();ev.preventDefault();alert('Enter a playlist name.');return}
+if(d.querySelector('.mode').value!=='xtream'){d.querySelector('input[name=m]')?.remove();var inp=document.createElement('input');inp.type='hidden';inp.name='m';inp.value=d.querySelector('.m3uInput').value.trim();if(!inp.value){d.querySelector('.m3uInput').focus();ev.preventDefault();alert('Enter the M3U URL.');return}d.appendChild(inp);continue}
 var base=d.querySelector('.server').value.trim().replace(/\/+$/,'');
 var user=d.querySelector('.user').value.trim(),pass=d.querySelector('.pass').value;
 if(!base||!user||!pass){ev.preventDefault();alert('Enter Server URL, Username and Password for every Xtream playlist.');return}
@@ -448,7 +448,9 @@ fun MainActivity.handle(c: java.net.Socket) {
                     }
                     val all = epgs.filter { it.owner.isNotEmpty() } + res
                     saveEpgs(all)
-                    runOnUiThread { epgs = all; Thread { cleanCache(); refreshEpgOnly() }.start() }
+                    val latch = java.util.concurrent.CountDownLatch(1)
+                    runOnUiThread { try { epgs = all; Thread { cleanCache(); refreshEpgOnly() }.start() } finally { latch.countDown() } }
+                    latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
                     send(epgPage("Saved. EPG updating on TV..."))
                 } else {
                     val ns = f["n"] ?: emptyList<String>(); val ms = f["m"] ?: emptyList<String>(); val ids = f["i"] ?: emptyList<String>(); val es = f["e"] ?: emptyList<String>()
@@ -462,7 +464,9 @@ fun MainActivity.handle(c: java.net.Socket) {
                     }
                     val all = epgs.filter { it.owner.isEmpty() } + own
                     saveSrcs(res); saveEpgs(all)
+                    val latch = java.util.concurrent.CountDownLatch(1)
                     runOnUiThread {
+                        try {
                         val curId = sources.getOrNull(act)?.id   // keep the same playlist active if it still exists
                         val oldSources = sources
                         val changedIds = (oldSources.map { it.id } + res.map { it.id }).distinct().filter { id ->
@@ -486,7 +490,9 @@ fun MainActivity.handle(c: java.net.Socket) {
                         } else {
                             activate(act, true)
                         }
+                        } finally { latch.countDown() }
                     }
+                    latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
                     send(page("Saved. Loading on TV..."))
                 }
             } else if (path.startsWith("/favs")) {
