@@ -119,7 +119,7 @@ fun MainActivity.phoneLocalize(html: String): String {
             "Saved. EPG updating on TV..." to "Сохранено. EPG обновляется на ТВ...",
             "Saved on TV" to "Сохранено на ТВ", "Could not reach the TV" to "Нет связи с телевизором",
             "Top" to "Вверх", "channel" to "канал", "channels" to "каналов",
-            "No favorites yet. Add channels on the TV with \\"Add to favorites\\"." to "Избранного пока нет. Добавьте каналы на ТВ через «Добавить в избранное».",
+            "No favorites yet. Add channels on the TV with \"Add to favorites\"." to "Избранного пока нет. Добавьте каналы на ТВ через «Добавить в избранное».",
             "Playlists, EPGs and favorites in one file." to "Плейлисты, EPG и избранное в одном файле.",
             "Backup" to "Резервная копия"
         )
@@ -138,7 +138,7 @@ fun MainActivity.phoneLocalize(html: String): String {
             "Saved. EPG updating on TV..." to "Сабт шуд. EPG дар ТВ нав мешавад...",
             "Saved on TV" to "Дар ТВ сабт шуд", "Could not reach the TV" to "Ба телевизор пайваст шуда нашуд",
             "Top" to "Боло", "channel" to "канал", "channels" to "канал",
-            "No favorites yet. Add channels on the TV with \\"Add to favorites\\"." to "Ҳоло дӯстдошта нест. Аз телевизор бо «Илова ба дӯстдоштаҳо» канал илова кунед.",
+            "No favorites yet. Add channels on the TV with \"Add to favorites\"." to "Ҳоло дӯстдошта нест. Аз телевизор бо «Илова ба дӯстдоштаҳо» канал илова кунед.",
             "Playlists, EPGs and favorites in one file." to "Плейлистҳо, EPG ва дӯстдоштаҳо дар як файл."
         )
         "zh" -> mapOf(
