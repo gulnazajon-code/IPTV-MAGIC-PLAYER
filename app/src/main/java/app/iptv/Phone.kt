@@ -200,7 +200,7 @@ var b=o.getElementsByTagName('button');b[1].textContent=lab||'Remove';b[0].oncli
 document.body.appendChild(o)}
 function del(b){var d=b.closest('.card'),n=d.getElementsByTagName('input')[1].value.trim();
 ask('Remove '+(n||'this item')+'?','It is removed when you press Save.',function(){d.remove()})}
-</script>""".let { phoneLocalize(it) }
+</script>"""
 
 fun MainActivity.page(msg: String?): String {
     val json = JSONArray().apply {
@@ -329,7 +329,7 @@ d.querySelector('.nm').textContent=g.n;d.querySelector('.cnt').textContent=g.c+(
 var h=d.querySelector('.hdl');if(h)h.onpointerdown=function(ev){drag(ev,d)};R.appendChild(d)}
 G.forEach(add);
 if(!G.length){var p=document.createElement('p');p.className='sub';p.textContent='No favorites yet. Add channels on the TV with "Add to favorites".';R.appendChild(p)}
-</script>"""
+</script>""".let { phoneLocalize(it) }
 }
 
 // the phone sends the new group order as a JSON list of group keys
