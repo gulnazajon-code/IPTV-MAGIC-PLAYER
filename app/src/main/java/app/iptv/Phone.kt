@@ -64,39 +64,128 @@ const val LOGO_INNER = """<defs><linearGradient id=lbg x1=0 y1=0 x2=0 y2=1><stop
 val logoSvg = "<svg class=logo viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'>$LOGO_INNER</svg>"
 val iconLink = "<link rel=icon href=\"data:image/svg+xml," + java.net.URLEncoder.encode("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>$LOGO_INNER</svg>", "UTF-8").replace("+", "%20") + "\">"
 const val css = """<style>
-:root{--bg:#000;--card:#1C1C1E;--field:#2C2C2E;--sec:rgba(235,235,245,.6);--ter:rgba(235,235,245,.3);--fill:rgba(118,118,128,.24);--sep:rgba(84,84,88,.6)}
-body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#fff;max-width:700px;margin:0 auto;padding:28px 16px 48px;-webkit-font-smoothing:antialiased}
-.hd{display:flex;align-items:center;margin-bottom:14px}
+:root{color-scheme:dark;--bg:#080910;--card:rgba(24,27,42,.92);--field:#171b2b;--sec:#aeb8d0;--ter:#71809e;--fill:rgba(130,145,190,.16);--sep:rgba(150,170,220,.18);--accent:#a66cff;--accent2:#55c7ff}
+body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:radial-gradient(ellipse at 12% 0%,rgba(102,75,190,.22),transparent 42%),radial-gradient(ellipse at 100% 30%,rgba(36,142,190,.13),transparent 38%),var(--bg);color:#f7f8ff;max-width:760px;margin:0 auto;padding:28px 16px 56px;-webkit-font-smoothing:antialiased;min-height:100vh}
+.hd{display:flex;align-items:center;margin-bottom:18px;padding:4px 2px}
 .logo{width:52px;height:52px;margin-right:14px;flex:none;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
 h2{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em}
 h2 span{color:var(--sec);font-weight:600}
 a{color:#fff;text-decoration:none;font-weight:600}
 p{line-height:1.4}
 .sub{color:var(--sec)}
-.seg{display:flex;background:var(--fill);border-radius:10px;padding:3px;margin:6px 0 18px}
+.seg{display:flex;gap:5px;background:rgba(28,33,52,.78);border:1px solid var(--sep);border-radius:15px;padding:5px;margin:8px 0 20px;backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .seg a,.seg span{flex:1;text-align:center;padding:9px 6px;border-radius:8px;font-size:15px;font-weight:600;color:#fff}
-.seg span.on{background:#636366;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.seg span.on{background:linear-gradient(120deg,var(--accent),#687dff);box-shadow:0 5px 18px rgba(137,102,255,.3);color:#fff}
 .msg{background:var(--card);color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;box-shadow:inset 0 0 0 1px var(--sep)}
-.card{background:var(--card);border-radius:14px;padding:16px;margin:14px 0}
+.card{background:linear-gradient(145deg,rgba(30,35,55,.96),rgba(18,21,34,.96));border:1px solid var(--sep);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 32px rgba(0,0,0,.22)}
 .card.drag{outline:2px solid #fff}
 .card button.r{margin-top:10px;color:#FF453A}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .hdl{font-size:26px;line-height:1;padding:6px 16px 6px 2px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;color:var(--ter)}
 button.a{padding:7px 14px;margin-left:8px;font-size:15px}
-input:not([type=checkbox]):not([type=hidden]){width:100%;box-sizing:border-box;font-size:17px;margin:5px 0;padding:12px 14px;background:var(--field);color:#fff;border:2px solid transparent;border-radius:10px;outline:none}
-input:not([type=checkbox]):not([type=hidden]):focus{border-color:rgba(255,255,255,.55)}
+input:not([type=checkbox]):not([type=hidden]){width:100%;box-sizing:border-box;font-size:16px;margin:6px 0;padding:14px 15px;background:rgba(10,14,27,.78);color:#fff;border:1px solid rgba(160,180,230,.13);border-radius:12px;outline:none;transition:border-color .18s,box-shadow .18s}
+input:not([type=checkbox]):not([type=hidden]):focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(166,108,255,.14)}
 input::placeholder{color:var(--ter)}
 input[type=checkbox]{accent-color:#fff;width:20px;height:20px;vertical-align:middle;margin-right:10px}
 label{display:block;margin:10px 0}
-button{font-size:17px;font-weight:600;padding:12px 22px;border:0;border-radius:12px;background:var(--fill);color:#fff;font-family:inherit}
-button.p{background:#fff;color:#000}
+button{font-size:15px;font-weight:650;padding:12px 20px;border:1px solid var(--sep);border-radius:12px;background:rgba(120,135,180,.14);color:#fff;font-family:inherit;cursor:pointer;transition:transform .15s,background .15s}
+button.p{background:linear-gradient(120deg,#b98aff,#7a8cff);border:0;color:#080910;box-shadow:0 7px 20px rgba(135,108,255,.22)}
 .ov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9;-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6)}
 .btn{display:inline-block;font-size:17px;font-weight:600;padding:12px 22px;border-radius:12px;background:var(--fill);color:#fff;margin:6px 0}
-.dlg{background:rgba(44,44,46,.85);border-radius:16px;padding:24px;max-width:420px;width:100%}
+.dlg{background:rgba(25,29,45,.97);border:1px solid var(--sep);border-radius:18px;padding:24px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .dlg h3{margin:0 0 10px;font-size:20px;font-weight:600}
 .dlg .row{display:flex;justify-content:flex-end;margin-top:20px}
 .dlg .row button{margin-left:12px}
 </style>"""
+
+
+// Phone web UI follows the language selected in MifaTV Settings.
+fun MainActivity.phoneLocalize(html: String): String {
+    val lang = appLang()
+    if (lang == "en") return html
+    val dict = when (lang) {
+        "ru" -> mapOf(
+            "Playlists" to "Плейлисты", "Shared EPGs" to "Общие EPG", "Favorites" to "Избранное",
+            "Add playlist" to "Добавить плейлист", "Save" to "Сохранить", "Backup" to "Резервная копия",
+            "Playlists, EPGs and favorites in one file. Download it here, then restore it on your other TVs. Restoring replaces the lists on that TV." to "Плейлисты, EPG и избранное в одном файле. Скачайте файл и восстановите его на другом телевизоре. Восстановление заменит списки на этом ТВ.",
+            "Download backup" to "Скачать копию", "Choose a backup file first." to "Сначала выберите файл резервной копии.",
+            "Restore from file" to "Восстановить из файла", "Restore backup?" to "Восстановить копию?",
+            "This replaces the playlists, EPGs and favorites on this TV with the ones in the file." to "Плейлисты, EPG и избранное на этом ТВ будут заменены данными из файла.",
+            "Restore" to "Восстановить", "Cancel" to "Отмена", "Remove" to "Удалить",
+            "Name" to "Название", "M3U URL" to "Ссылка M3U", "Xtream Codes" to "Xtream Codes",
+            "Server URL (http://host:port)" to "Адрес сервера (http://host:port)", "Username" to "Имя пользователя",
+            "Password" to "Пароль", "EPG URL for this playlist (optional)" to "Ссылка EPG для этого плейлиста (необязательно)",
+            "EPG name" to "Название EPG", "XMLTV URL (.xml or .gz)" to "Ссылка XMLTV (.xml или .gz)",
+            "Apply to all playlists" to "Применить ко всем плейлистам", "Or only these:" to "Или только к выбранным:",
+            "Add shared EPG" to "Добавить общий EPG", "Saved. Loading on TV..." to "Сохранено. Загрузка на ТВ...",
+            "Saved. EPG updating on TV..." to "Сохранено. EPG обновляется на ТВ...",
+            "Saved on TV" to "Сохранено на ТВ", "Could not reach the TV" to "Нет связи с телевизором",
+            "Top" to "Вверх", "channel" to "канал", "channels" to "каналов",
+            "No favorites yet. Add channels on the TV with \"Add to favorites\"." to "Избранного пока нет. Добавьте каналы на ТВ через «Добавить в избранное».",
+            "Drag a group by the handle, or use Top / the arrows. The TV updates as soon as you let go. Top of this list = lowest channel numbers." to "Перетаскивайте группы за значок или используйте кнопки. ТВ обновится сразу после отпускания. Вверху списка — каналы с наименьшими номерами.",
+            "The TV sorts favorites by " to "ТВ сортирует избранное по ", " right now. This order is saved, but it is only used when Favorites sort is Custom groups (TV: OK, Settings)." to ". Порядок сохранён, но используется только при сортировке «Свои группы» (ТВ: OK, Настройки).",
+            "Enter Server URL, Username and Password for every Xtream playlist." to "Введите адрес сервера, имя пользователя и пароль для каждого плейлиста Xtream.",
+            "Xtream login is converted to the provider's standard M3U and XMLTV endpoints. Credentials are stored in this TV's playlist URL and included in backup files." to "Вход Xtream преобразуется в стандартные адреса M3U и XMLTV провайдера. Данные сохраняются в ссылке плейлиста этого ТВ и включаются в резервную копию.",
+            "A shared EPG is added once and can be applied to all playlists or only some of them. An EPG that belongs to a single playlist is set on the playlists page. A playlist with no EPG at all uses the one in its M3U header, if it has one." to "Общий EPG добавляется один раз и применяется ко всем или выбранным плейлистам. EPG для одного плейлиста задаётся на странице плейлистов. Если EPG не указан, используется адрес из заголовка M3U, если он есть.",
+            "Drag a group by the handle" to "Перетаскивайте группу за значок"
+        )
+        "tg" -> mapOf(
+            "Playlists" to "Плейлистҳо", "Shared EPGs" to "EPG-и умумӣ", "Favorites" to "Дӯстдоштаҳо",
+            "Add playlist" to "Иловаи плейлист", "Save" to "Сабт кардан", "Backup" to "Нусхаи эҳтиётӣ",
+            "Playlists, EPGs and favorites in one file. Download it here, then restore it on your other TVs. Restoring replaces the lists on that TV." to "Плейлистҳо, EPG ва дӯстдоштаҳо дар як файл. Файлро гиред ва дар телевизори дигар барқарор кунед. Барқароркунӣ рӯйхатҳоро иваз мекунад.",
+            "Download backup" to "Гирифтани нусха", "Choose a backup file first." to "Аввал файли нусхаро интихоб кунед.",
+            "Restore from file" to "Барқарор аз файл", "Restore backup?" to "Нусхаро барқарор мекунед?",
+            "This replaces the playlists, EPGs and favorites on this TV with the ones in the file." to "Плейлистҳо, EPG ва дӯстдоштаҳои телевизор бо маълумоти файл иваз мешаванд.",
+            "Restore" to "Барқарор кардан", "Cancel" to "Бекор кардан", "Remove" to "Нест кардан",
+            "Name" to "Ном", "M3U URL" to "Суроғаи M3U", "Xtream Codes" to "Xtream Codes",
+            "Server URL (http://host:port)" to "Суроғаи сервер (http://host:port)", "Username" to "Логин",
+            "Password" to "Парол", "EPG URL for this playlist (optional)" to "Суроғаи EPG барои ин плейлист (ихтиёрӣ)",
+            "EPG name" to "Номи EPG", "XMLTV URL (.xml or .gz)" to "Суроғаи XMLTV (.xml ё .gz)",
+            "Apply to all playlists" to "Ба ҳамаи плейлистҳо татбиқ шавад", "Or only these:" to "Ё танҳо ба инҳо:",
+            "Add shared EPG" to "Иловаи EPG-и умумӣ", "Saved. Loading on TV..." to "Сабт шуд. Дар ТВ бор шуда истодааст...",
+            "Saved. EPG updating on TV..." to "Сабт шуд. EPG дар ТВ нав мешавад...",
+            "Saved on TV" to "Дар ТВ сабт шуд", "Could not reach the TV" to "Ба телевизор пайваст шуда нашуд",
+            "Top" to "Боло", "channel" to "канал", "channels" to "канал",
+            "No favorites yet. Add channels on the TV with \"Add to favorites\"." to "Ҳоло дӯстдошта нест. Аз телевизор бо «Илова ба дӯстдоштаҳо» канал илова кунед.",
+            "Drag a group by the handle, or use Top / the arrows. The TV updates as soon as you let go. Top of this list = lowest channel numbers." to "Гурӯҳро бо нишона кашед ё тугмаҳои тирчаро истифода баред. ТВ баъди раҳо кардан нав мешавад. Болои рӯйхат — рақамҳои хурдтар.",
+            "The TV sorts favorites by " to "ТВ дӯстдоштаҳоро бо тартиби ", " right now. This order is saved, but it is only used when Favorites sort is Custom groups (TV: OK, Settings)." to " ҷудо мекунад. Ин тартиб сабт мешавад ва ҳангоми гурӯҳбандии фармоишӣ истифода мешавад.",
+            "Enter Server URL, Username and Password for every Xtream playlist." to "Барои ҳар плейлисти Xtream суроғаи сервер, логин ва паролро ворид кунед.",
+            "Xtream login is converted to the provider's standard M3U and XMLTV endpoints. Credentials are stored in this TV's playlist URL and included in backup files." to "Вуруди Xtream ба суроғаҳои стандартии M3U ва XMLTV табдил меёбад. Маълумот дар URL-и плейлист ва нусхаи эҳтиётӣ нигоҳ дошта мешавад.",
+            "A shared EPG is added once and can be applied to all playlists or only some of them. An EPG that belongs to a single playlist is set on the playlists page. A playlist with no EPG at all uses the one in its M3U header, if it has one." to "EPG-и умумиро як бор илова карда, ба ҳамаи плейлистҳо ё танҳо баъзеашон пайваст кардан мумкин аст. EPG-и алоҳида дар саҳифаи плейлистҳо гузошта мешавад. Агар EPG набошад, суроғаи дохили сарлавҳаи M3U истифода мешавад.",
+            "Drag a group by the handle" to "Гурӯҳро бо нишона кашед"
+        )
+        "zh" -> mapOf(
+            "Playlists" to "播放列表", "Shared EPGs" to "共享 EPG", "Favorites" to "收藏夹",
+            "Add playlist" to "添加播放列表", "Save" to "保存", "Backup" to "备份",
+            "Playlists, EPGs and favorites in one file. Download it here, then restore it on your other TVs. Restoring replaces the lists on that TV." to "播放列表、EPG 和收藏内容保存在一个文件中。下载后可在其他电视上恢复。恢复会替换该电视上的列表。",
+            "Download backup" to "下载备份", "Choose a backup file first." to "请先选择备份文件。",
+            "Restore from file" to "从文件恢复", "Restore backup?" to "恢复备份？",
+            "This replaces the playlists, EPGs and favorites on this TV with the ones in the file." to "此操作将用文件中的内容替换电视上的播放列表、EPG 和收藏夹。",
+            "Restore" to "恢复", "Cancel" to "取消", "Remove" to "删除",
+            "Name" to "名称", "M3U URL" to "M3U 地址", "Xtream Codes" to "Xtream Codes",
+            "Server URL (http://host:port)" to "服务器地址 (http://host:port)", "Username" to "用户名",
+            "Password" to "密码", "EPG URL for this playlist (optional)" to "此播放列表的 EPG 地址（可选）",
+            "EPG name" to "EPG 名称", "XMLTV URL (.xml or .gz)" to "XMLTV 地址（.xml 或 .gz）",
+            "Apply to all playlists" to "应用到所有播放列表", "Or only these:" to "或仅应用到以下列表：",
+            "Add shared EPG" to "添加共享 EPG", "Saved. Loading on TV..." to "已保存，正在电视上加载...",
+            "Saved. EPG updating on TV..." to "已保存，正在电视上更新 EPG...",
+            "Saved on TV" to "已在电视上保存", "Could not reach the TV" to "无法连接电视",
+            "Top" to "置顶", "channel" to "频道", "channels" to "个频道",
+            "No favorites yet. Add channels on the TV with \"Add to favorites\"." to "暂无收藏。请在电视上选择“添加到收藏夹”。",
+            "Drag a group by the handle, or use Top / the arrows. The TV updates as soon as you let go. Top of this list = lowest channel numbers." to "拖动手柄调整分组，或使用置顶/箭头。松开后电视立即更新。列表顶部为频道编号最小的项目。",
+            "Enter Server URL, Username and Password for every Xtream playlist." to "请为每个 Xtream 播放列表填写服务器地址、用户名和密码。",
+            "Xtream login is converted to the provider's standard M3U and XMLTV endpoints. Credentials are stored in this TV's playlist URL and included in backup files." to "Xtream 登录信息将转换为服务商标准 M3U 和 XMLTV 地址。凭据保存在电视播放列表地址及备份文件中。",
+            "A shared EPG is added once and can be applied to all playlists or only some of them. An EPG that belongs to a single playlist is set on the playlists page. A playlist with no EPG at all uses the one in its M3U header, if it has one." to "共享 EPG 添加一次即可应用于全部或部分播放列表。单个播放列表的 EPG 在播放列表页面设置。若未设置 EPG，则使用 M3U 文件头中提供的地址（如有）。",
+            "Drag a group by the handle" to "拖动分组手柄"
+        )
+        else -> emptyMap()
+    }
+    var out = html
+    dict.entries.sortedByDescending { it.key.length }.forEach { (a,b) -> out = out.replace(a,b) }
+    // If the language is changed on the TV while the phone page is open, refresh
+    // the page automatically so every label follows the newly selected language.
+    return out + "<script>(function(){var lang='" + lang + "';setInterval(function(){fetch('/lang',{cache:'no-store'}).then(function(r){return r.text()}).then(function(v){if(v!==lang)location.reload()}).catch(function(){});},3000)})();</script>"
+}
 
 // the three phone pages as an iOS segmented control under the logo; the page you are on is the raised white segment
 fun tabs(cur: Int) = "<nav class=seg>" + listOf("/" to "Playlists", "/epg" to "Shared EPGs", "/favs" to "Favorites").mapIndexed { i, (u, n) ->
@@ -111,7 +200,7 @@ var b=o.getElementsByTagName('button');b[1].textContent=lab||'Remove';b[0].oncli
 document.body.appendChild(o)}
 function del(b){var d=b.closest('.card'),n=d.getElementsByTagName('input')[1].value.trim();
 ask('Remove '+(n||'this item')+'?','It is removed when you press Save.',function(){d.remove()})}
-</script>"""
+</script>""".let { phoneLocalize(it) }
 
 fun MainActivity.page(msg: String?): String {
     val json = JSONArray().apply {
@@ -184,7 +273,7 @@ if(!d.querySelector('input[name=e]').value.trim()){d.querySelector('input[name=e
 }
 });
 var S=$json;S.forEach(add);if(!S.length)add({})
-</script>"""
+</script>""".let { phoneLocalize(it) }
 }
 fun MainActivity.epgPage(msg: String?): String {
     val src = JSONArray().apply { sources.forEach { put(JSONObject().put("i", it.id).put("n", it.name)) } }.toString().replace("</", "<\\/")
@@ -204,7 +293,7 @@ var h='<input type=hidden name=i_'+c+' value="'+q(e.i)+'"><input name=n_'+c+' pl
 SRC.forEach(function(s){h+='<label><input type=checkbox name=a_'+c+' value="'+q(s.i)+'"'+((e.a||[]).indexOf(s.i)>=0?' checked':'')+'> '+q(s.n)+'</label>'});
 h+='<button type=button class=r onclick="del(this)">Remove</button>';d.innerHTML=h;document.getElementById('rows').appendChild(d)}
 EG.forEach(add);if(!EG.length)add({})
-</script>"""
+</script>""".let { phoneLocalize(it) }
 }
 
 // phone page: drag the favorite groups into the order you want; every change is saved on the TV straight away
@@ -404,6 +493,8 @@ fun MainActivity.handle(c: java.net.Socket) {
                 send(favsPage())
             } else if (path.startsWith("/backup")) {
                 send(backupJson(), "application/json; charset=utf-8", "Content-Disposition: attachment; filename=\"mifatv-backup.json\"\r\n")
+            } else if (path.startsWith("/lang")) {
+                send(appLang(), "text/plain; charset=utf-8")
             } else send(if (epgPg) epgPage(null) else page(if (path.contains("restored")) "Backup restored. Loading on TV..." else null))
         }
     } catch (e: Exception) {}
