@@ -259,73 +259,43 @@ class MainActivity : Activity() {
         catchupBar = CatchupBar(this, this).apply { visibility = View.GONE }; root.addView(catchupBar, FrameLayout.LayoutParams(-1, -1))
         ui = Ui(this, this).apply { visibility = View.GONE }; root.addView(ui, FrameLayout.LayoutParams(-1, -1)); applyAlpha()
         snow = Snow(this).apply { visibility = View.GONE }; root.addView(snow, FrameLayout.LayoutParams(-1, -1))   // above the menus
-        // Extra phone button overlay disabled; preserve the existing player and TV UI.
+        if (hasTouch && resources.configuration.smallestScreenWidthDp < 600) addPhonePlayerSettingsButton()
         setContentView(root); refreshTheme()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
         if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
     }
 
-    // Touch controls are an input layer for the existing TV UI, not a second phone interface.
-    // They send the same DPAD actions consumed by Ui.onKeyDown(), preserving the existing screens and logic.
-    private fun addPhoneTouchControls() {
+    // Phone: a single settings shortcut in the lower-left of the playlist panel.
+    // The TV remote controls remain unchanged; the extra seven-button overlay is not added on phones.
+    private fun addPhonePlayerSettingsButton() {
         fun dp(v: Float) = (v * resources.displayMetrics.density + 0.5f).toInt()
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val gear = TextView(this).apply {
+            text = "⚙"
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 23f
             gravity = Gravity.CENTER
-            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            typeface = Typeface.DEFAULT_BOLD
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xD91A1C24.toInt()); cornerRadius = dp(20f).toFloat()
-                setStroke(dp(1f), 0x55FFFFFF)
+                setColor(0xD91A1C24.toInt())
+                cornerRadius = dp(24f).toFloat()
+                setStroke(dp(1f), 0x66FFFFFF)
             }
-            elevation = dp(12f).toFloat()
-        }
-        val compact = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        val dpad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE }
-        fun action(label: String, key: Int? = null, run: (() -> Unit)? = null): TextView {
-            return TextView(this).apply {
-                text = label; setTextColor(0xFFFFFFFF.toInt()); textSize = 15f
-                gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(0xFF303440.toInt()); cornerRadius = dp(12f).toFloat()
-                    setStroke(dp(1f), 0x44FFFFFF)
-                }
-                isClickable = true; isFocusable = true
-                setOnClickListener {
-                    if (run != null) run.invoke()
-                    else if (key == KeyEvent.KEYCODE_BACK) {
-                        val ev = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)
-                        if (ui.mode != 0) ui.onKeyDown(KeyEvent.KEYCODE_BACK, ev) else backShort(ev)
-                    } else if (key != null) onKeyDown(key, KeyEvent(KeyEvent.ACTION_DOWN, key))
-                }
+            elevation = dp(8f).toFloat()
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Player settings"
+            setOnClickListener {
+                if (cur != null) ui.openSubPlayer(false) else ui.openSettings()
+                ui.requestFocus()
             }
         }
-        fun addButton(row: LinearLayout, v: TextView, w: Int = 52) {
-            val lp = LinearLayout.LayoutParams(dp(w.toFloat()), dp(44f)); lp.setMargins(dp(3f), dp(3f), dp(3f), dp(3f)); row.addView(v, lp)
+        val size = dp(46f)
+        val lp = FrameLayout.LayoutParams(size, size, Gravity.BOTTOM or Gravity.START).apply {
+            leftMargin = dp(18f)
+            bottomMargin = dp(54f)
         }
-        val expand = action("☰", run = { dpad.visibility = if (dpad.visibility == View.VISIBLE) View.GONE else View.VISIBLE })
-        val list = action("▤", run = { ui.open(1); ui.requestFocus() })
-        val guide = action("TV", run = { (cur ?: shown.firstOrNull())?.let { ui.openGrid(it, 0) }; ui.requestFocus() })
-        val back = action("‹", KeyEvent.KEYCODE_BACK)
-        val chDown = action("CH−", run = { zap(-1) })
-        val playPause = action("Ⅱ", run = { player.playWhenReady = !player.playWhenReady })
-        val chUp = action("CH+", run = { zap(1) })
-        addButton(compact, expand); addButton(compact, list); addButton(compact, guide)
-        addButton(compact, chDown, 48); addButton(compact, playPause, 48); addButton(compact, chUp, 48); addButton(compact, back)
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        addButton(top, action("▲", KeyEvent.KEYCODE_DPAD_UP))
-        val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        addButton(mid, action("◀", KeyEvent.KEYCODE_DPAD_LEFT))
-        addButton(mid, action("OK", KeyEvent.KEYCODE_DPAD_CENTER, run = { if (ui.mode == 0) ui.openMenu() else ui.onKeyDown(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)) }), 58)
-        addButton(mid, action("▶", KeyEvent.KEYCODE_DPAD_RIGHT))
-        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        addButton(bottom, action("▼", KeyEvent.KEYCODE_DPAD_DOWN))
-        dpad.addView(top); dpad.addView(mid); dpad.addView(bottom)
-        panel.addView(compact); panel.addView(dpad)
-        val lp = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
-            rightMargin = dp(14f); bottomMargin = dp(14f)
-        }
-        root.addView(panel, lp)
+        root.addView(gear, lp)
     }
 
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
