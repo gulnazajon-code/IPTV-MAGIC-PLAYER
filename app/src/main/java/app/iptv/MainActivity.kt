@@ -259,7 +259,7 @@ class MainActivity : Activity() {
         catchupBar = CatchupBar(this, this).apply { visibility = View.GONE }; root.addView(catchupBar, FrameLayout.LayoutParams(-1, -1))
         ui = Ui(this, this).apply { visibility = View.GONE }; root.addView(ui, FrameLayout.LayoutParams(-1, -1)); applyAlpha()
         snow = Snow(this).apply { visibility = View.GONE }; root.addView(snow, FrameLayout.LayoutParams(-1, -1))   // above the menus
-        if (hasTouch && resources.configuration.smallestScreenWidthDp < 600) addPhoneTouchControls()
+        // Extra phone button overlay disabled; preserve the existing player and TV UI.
         setContentView(root); refreshTheme()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
