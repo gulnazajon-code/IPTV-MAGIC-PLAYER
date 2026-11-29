@@ -259,55 +259,10 @@ class MainActivity : Activity() {
         catchupBar = CatchupBar(this, this).apply { visibility = View.GONE }; root.addView(catchupBar, FrameLayout.LayoutParams(-1, -1))
         ui = Ui(this, this).apply { visibility = View.GONE }; root.addView(ui, FrameLayout.LayoutParams(-1, -1)); applyAlpha()
         snow = Snow(this).apply { visibility = View.GONE }; root.addView(snow, FrameLayout.LayoutParams(-1, -1))   // above the menus
-        if (hasTouch && resources.configuration.smallestScreenWidthDp < 600) addPhoneFavoritesSettingsButton()
         setContentView(root); refreshTheme()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
         if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
-    }
-
-    // Phone-only gear anchored to the lower area of the Playlists/Favorites panel.
-    // It is shown only while the main side-menu is visible; no floating player overlay.
-    private var phoneFavoritesGear: TextView? = null
-    private fun addPhoneFavoritesSettingsButton() {
-        fun dp(v: Float) = (v * resources.displayMetrics.density + 0.5f).toInt()
-        val gear = TextView(this).apply {
-            text = "⚙"
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 23f
-            gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xD91A1C24.toInt())
-                cornerRadius = dp(24f).toFloat()
-                setStroke(dp(1f), 0x66FFFFFF)
-            }
-            elevation = dp(5f).toFloat()
-            isClickable = true
-            isFocusable = true
-            contentDescription = "Player settings"
-            visibility = View.GONE
-            setOnClickListener {
-                ui.openSubPlayer(false)
-                ui.requestFocus()
-            }
-        }
-        phoneFavoritesGear = gear
-        root.addView(gear, FrameLayout.LayoutParams(dp(44f), dp(44f), Gravity.BOTTOM or Gravity.START))
-        root.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
-            val w = right - left
-            val h = bottom - top
-            val lp = gear.layoutParams as FrameLayout.LayoutParams
-            lp.leftMargin = (w * 0.075f).toInt()
-            lp.bottomMargin = (h * 0.115f).toInt()
-            gear.layoutParams = lp
-        }
-    }
-
-    fun syncPhoneFavoritesSettingsButton(show: Boolean) {
-        val gear = phoneFavoritesGear ?: return
-        val target = if (show && ui.visibility == View.VISIBLE) View.VISIBLE else View.GONE
-        if (gear.visibility != target) gear.visibility = target
     }
 
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
