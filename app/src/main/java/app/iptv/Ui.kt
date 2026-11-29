@@ -456,7 +456,11 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     // the first 3 times the Playlists panel opens, a notice says what holding OK does there
     fun plTip() { val n = a.prefs.getInt("plTip", 0); if (n < 3 && a.sources.isNotEmpty()) { a.prefs.edit().putInt("plTip", n + 1).apply(); a.flash("Playlists: hold OK on a playlist to move or remove it", 4000) } }
 
-    override fun onDraw(c: Canvas) { beginShapes(this); drawScreens(c) }
+    override fun onDraw(c: Canvas) {
+        beginShapes(this)
+        drawScreens(c)
+        a.syncPhoneFavoritesSettingsButton((mode == 1 || mode == 2) && visibility == View.VISIBLE)
+    }
     override fun onVisibilityChanged(v: View, vis: Int) { super.onVisibilityChanged(v, vis); @Suppress("SENSELESS_COMPARISON") if (a != null) a.blurLayer.invalidate() }   // a is still null while View's constructor runs
     fun drawMode(c: Canvas, m: Int, w: Float, h: Float, shift: Float) {
         when (m) {
