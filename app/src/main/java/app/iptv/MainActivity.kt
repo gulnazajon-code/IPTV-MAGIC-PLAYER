@@ -58,7 +58,7 @@ const val REVERSED = false   // Telia style: higher channel numbers above, UP = 
 const val ROW_SCALE = 0.95f // 1.0 = original layout; lower = rows slightly shorter, so the options bar, info box and chips sit higher (everything stays aligned)
 
 class MainActivity : Activity() {
-    lateinit var root: FrameLayout; lateinit var pv: PlayerView; var phoneUi: PhonePlayerUi? = null; lateinit var pip: Pip; lateinit var ghost: Box; lateinit var heldV: TextView; lateinit var osd: TextView; lateinit var numV: TextView; lateinit var ui: Ui; lateinit var snow: Snow; lateinit var blurLayer: BlurLayer; lateinit var banner: Banner; lateinit var msg: TextView; lateinit var spin: ProgressBar
+    lateinit var root: FrameLayout; lateinit var pv: PlayerView; lateinit var pip: Pip; lateinit var ghost: Box; lateinit var heldV: TextView; lateinit var osd: TextView; lateinit var numV: TextView; lateinit var ui: Ui; lateinit var snow: Snow; lateinit var blurLayer: BlurLayer; lateinit var banner: Banner; lateinit var msg: TextView; lateinit var spin: ProgressBar
     lateinit var player: ExoPlayer; lateinit var prefs: SharedPreferences
     lateinit var catchupBar: CatchupBar
     var channels = listOf<Ch>(); var shown = listOf<Ch>(); var groups = listOf("★ Favorites", "All")
@@ -208,6 +208,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        // The existing TV interface is authored for a 16:9 canvas. Keep that exact layout on phones
+        // by presenting the same UI in landscape instead of shrinking the TV design into portrait.
+        val hasTouch = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
+        if (hasTouch && resources.configuration.smallestScreenWidthDp < 600) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
         prefs = getSharedPreferences("p", 0); keys = RemoteKeys(prefs)
         prefs.getString("updTag", null)?.let { t ->   // an update found before the restart, unless it is installed by now
             if (isNewer(t, packageManager.getPackageInfo(packageName, 0).versionName ?: "0")) { updTag = t; updUrl = prefs.getString("updUrl", "") ?: ""; updState = 3 } }
@@ -253,15 +259,73 @@ class MainActivity : Activity() {
         catchupBar = CatchupBar(this, this).apply { visibility = View.GONE }; root.addView(catchupBar, FrameLayout.LayoutParams(-1, -1))
         ui = Ui(this, this).apply { visibility = View.GONE }; root.addView(ui, FrameLayout.LayoutParams(-1, -1)); applyAlpha()
         snow = Snow(this).apply { visibility = View.GONE }; root.addView(snow, FrameLayout.LayoutParams(-1, -1))   // above the menus
+        if (hasTouch && resources.configuration.smallestScreenWidthDp < 600) addPhoneTouchControls()
         setContentView(root); refreshTheme()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
-        if (isPhoneFormFactor()) {
-            phoneUi = PhonePlayerUi(this).also { it.install() }
+        if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
+    }
+
+    // Touch controls are an input layer for the existing TV UI, not a second phone interface.
+    // They send the same DPAD actions consumed by Ui.onKeyDown(), preserving the existing screens and logic.
+    private fun addPhoneTouchControls() {
+        fun dp(v: Float) = (v * resources.displayMetrics.density + 0.5f).toInt()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xD91A1C24.toInt()); cornerRadius = dp(20f)
+                setStroke(dp(1f), 0x55FFFFFF)
+            }
+            elevation = dp(12f)
         }
-        if (sources.isEmpty()) {
-            if (phoneUi == null) settings() else phoneUi?.refresh()
-        } else activate(prefs.getInt("act", 0), false, true)
+        val compact = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val dpad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE }
+        fun action(label: String, key: Int? = null, run: (() -> Unit)? = null): TextView {
+            return TextView(this).apply {
+                text = label; setTextColor(0xFFFFFFFF.toInt()); textSize = 15f
+                gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF303440.toInt()); cornerRadius = dp(12f)
+                    setStroke(dp(1f), 0x44FFFFFF)
+                }
+                isClickable = true; isFocusable = true
+                setOnClickListener {
+                    if (run != null) run.invoke()
+                    else if (key == KeyEvent.KEYCODE_BACK) {
+                        val ev = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)
+                        if (ui.mode != 0) ui.onKeyDown(KeyEvent.KEYCODE_BACK, ev) else backShort(ev)
+                    } else if (key != null) onKeyDown(key, KeyEvent(KeyEvent.ACTION_DOWN, key))
+                }
+            }
+        }
+        fun addButton(row: LinearLayout, v: TextView, w: Int = 52) {
+            val lp = LinearLayout.LayoutParams(dp(w.toFloat()), dp(44f)); lp.setMargins(dp(3f), dp(3f), dp(3f), dp(3f)); row.addView(v, lp)
+        }
+        val expand = action("☰", run = { dpad.visibility = if (dpad.visibility == View.VISIBLE) View.GONE else View.VISIBLE })
+        val list = action("▤", run = { ui.open(1); ui.requestFocus() })
+        val guide = action("TV", run = { (cur ?: shown.firstOrNull())?.let { ui.openGrid(it, 0) }; ui.requestFocus() })
+        val back = action("‹", KeyEvent.KEYCODE_BACK)
+        val chDown = action("CH−", run = { zap(-1) })
+        val playPause = action("Ⅱ", run = { player.playWhenReady = !player.playWhenReady })
+        val chUp = action("CH+", run = { zap(1) })
+        addButton(compact, expand); addButton(compact, list); addButton(compact, guide)
+        addButton(compact, chDown, 48); addButton(compact, playPause, 48); addButton(compact, chUp, 48); addButton(compact, back)
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        addButton(top, action("▲", KeyEvent.KEYCODE_DPAD_UP))
+        val mid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        addButton(mid, action("◀", KeyEvent.KEYCODE_DPAD_LEFT))
+        addButton(mid, action("OK", KeyEvent.KEYCODE_DPAD_CENTER, run = { if (ui.mode == 0) ui.openMenu() else ui.onKeyDown(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)) }), 58)
+        addButton(mid, action("▶", KeyEvent.KEYCODE_DPAD_RIGHT))
+        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        addButton(bottom, action("▼", KeyEvent.KEYCODE_DPAD_DOWN))
+        dpad.addView(top); dpad.addView(mid); dpad.addView(bottom)
+        panel.addView(compact); panel.addView(dpad)
+        val lp = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = dp(14f); bottomMargin = dp(14f)
+        }
+        root.addView(panel, lp)
     }
 
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
@@ -456,11 +520,10 @@ class MainActivity : Activity() {
         groups = listOf("★ Favorites", "All") + c.map { it.group }.distinct()
         val saved = if (boot) groups.indexOf(prefs.getString("grp", "All")) else -1   // remembered category (by name: every playlist has its own)
         selectGroup(if (saved >= 0) saved else if (keepFav && grp == 0) 0 else 1)   // switching playlist because a favorite was played: stay in Favorites
-        phoneUi?.refresh()
         val last = if (boot) c.firstOrNull { it.url == prefs.getString("last", null) } else null
         if (last != null) play(last)
         else if (ui.side) { ui.catSel = ui.catActive(); ui.plSel = ui.plActive(); ui.invalidate() }   // playlist picked in the side panels: keep them open
-        else if (phoneUi == null && (boot || ui.mode != 0)) ui.open(if (ui.mode == 2) 2 else 1)
+        else if (boot || ui.mode != 0) ui.open(if (ui.mode == 2) 2 else 1)
     }
 
     fun logoOf(c: Ch): Bitmap? {
@@ -831,7 +894,6 @@ class MainActivity : Activity() {
     fun startPlay(c: Ch, url: String, cp: Prog?, info: Boolean = false) {
         if (cur != null && cur != c) prev = cur
         cur = c; catchupProg = cp
-        phoneUi?.refresh()
         catchupSrc = if (cp != null) url else null
         if (cp != null) { catchupBar.resetThumbs(); catchupBar.target = -1L; catchupBar.show() } else catchupBar.visibility = View.GONE
         errShown = false; retryN = 0; hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun)

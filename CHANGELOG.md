@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.3 — Android phone touch compatibility
+- Keep the existing Android TV menu, screens, channel logic, and player implementation.
+- On touchscreen phones, launch the same 16:9 TV interface in landscape orientation.
+- Add an on-screen touch navigation control that sends the existing DPAD actions to the existing UI.
+- No channel, playlist, EPG, favorites, catch-up, or player features were intentionally removed.
+
 ## 2.4.2
 
 Favorite Groups reorder like playlists.
