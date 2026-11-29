@@ -275,10 +275,10 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xD91A1C24.toInt()); cornerRadius = dp(20f)
+                setColor(0xD91A1C24.toInt()); cornerRadius = dp(20f).toFloat()
                 setStroke(dp(1f), 0x55FFFFFF)
             }
-            elevation = dp(12f)
+            elevation = dp(12f).toFloat()
         }
         val compact = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val dpad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE }
@@ -287,7 +287,7 @@ class MainActivity : Activity() {
                 text = label; setTextColor(0xFFFFFFFF.toInt()); textSize = 15f
                 gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(0xFF303440.toInt()); cornerRadius = dp(12f)
+                    setColor(0xFF303440.toInt()); cornerRadius = dp(12f).toFloat()
                     setStroke(dp(1f), 0x44FFFFFF)
                 }
                 isClickable = true; isFocusable = true
