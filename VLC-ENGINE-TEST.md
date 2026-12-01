@@ -27,3 +27,8 @@ A successful build does not guarantee every provider stream will play: authentic
 - Gradle wrapper upgraded to 8.11.1.
 - compileSdk set to 36 because LibVLC 3.7.8 requires Android API 36 or newer at compile time.
 - Workflow installs Android SDK platform 36 and build-tools 36.0.0.
+
+
+## Kotlin compiler compatibility fix
+- Kotlin Gradle plugin upgraded from 1.9.24 to 2.2.10.
+- This resolves the reported compiler error where Kotlin metadata 2.2.0 was unreadable by compiler 1.9.0.
