@@ -91,8 +91,8 @@ fun MainActivity.hx(u: String) = Integer.toHexString(u.hashCode())
 // Reload button: forgets the channel logos and the in-memory guide caches; playlists and guides are re-downloaded by activate(refresh = true),
 // which keeps the old file (and the guide already imported) for any source whose download fails
 fun MainActivity.clearLogoAndGuideCaches() {
-    cacheDir.listFiles()?.filter { it.name.startsWith("lg") }?.forEach { it.delete() }
-    logos.evictAll(); failed.clear(); progCache.evictAll(); descCache.evictAll()
+    File(filesDir, "channel-logos").listFiles()?.forEach { it.delete() }
+    logos.evictAll(); failed.clear(); loading.clear(); progCache.evictAll(); descCache.evictAll()
     runOnUiThread { catchupBar.resetThumbs() }
 }
 fun MainActivity.cleanCache() {
@@ -172,9 +172,10 @@ fun MainActivity.loadPlaylist(s: Src, refresh: Boolean): List<Ch> = synchronized
             all.addAll(f.useLines { parseM3u(it).toList() }.map { c -> c.copy(src = s.id) })
         }
     }
-    val enriched = if (all.isNotEmpty()) enrichChannelsAutomatically(s, all) else all
-    if (enriched.isNotEmpty()) chCache[s.id] = enriched
-    enriched
+    // Return the playlist immediately. Automatic catalogue matching runs after the
+    // channel list is shown, so a slow first-time catalogue download cannot delay TV startup.
+    if (all.isNotEmpty()) chCache[s.id] = all
+    all
 }
 
 // the hourly check while the app is on screen (and once more each time you come back to it)

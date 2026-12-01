@@ -390,7 +390,29 @@ class MainActivity : Activity() {
                 val all = loadPlaylist(s, refresh); val urls = epgUrls(s)
                 val ready = urls.all { epgAt.containsKey(it) }
                 val fresh = urls.all { (epgAt[it] ?: 0L) > System.currentTimeMillis() - epgMaxAge() }
-                runOnUiThread { setChannels(all, boot, keepFav); syncScope() }   // the guide already in the database shows straight away
+                runOnUiThread { setChannels(all, boot, keepFav); syncScope() }   // show channels immediately; logos/catalogue are handled in background
+                // Resolve missing logos without blocking playlist activation. Once matched, persist the
+                // enriched channel list and refresh the visible list only if this playlist is still active.
+                pool.execute {
+                    try {
+                        val enriched = enrichChannelsAutomatically(s, all)
+                        if (enriched !== all && enriched != all) {
+                            chCache[s.id] = enriched
+                            runOnUiThread {
+                                if (sources.getOrNull(act)?.id == s.id) {
+                                    channels = enriched
+                                    groups = listOf("★ Favorites", "All") + enriched.map { it.group }.distinct()
+                                    selectGroup(grp, true)
+                                }
+                            }
+                        }
+                        // Queue all known logos for persistent local download. The visible rows are
+                        // also requested by logoOf(), and duplicate requests are suppressed by loading.
+                        enriched.forEach { ch -> if (ch.logo.startsWith("http")) logoOf(ch) }
+                    } catch (e: Exception) {
+                        logErr("Background logo preparation failed: ${e.message ?: e.javaClass.simpleName}")
+                    }
+                }
                 cleanCache()   // only after the screen has switched: it writes to the guide database, which is locked while a guide is being imported
                 preloadChannels()
                 ensureEpg(urls, refresh || (ready && !fresh)); epgChanged()
@@ -468,8 +490,17 @@ class MainActivity : Activity() {
         logos.get(c.logo)?.let { return it }
         if (loading.add(c.logo)) pool.execute {
             try {
-                val f = File(cacheDir, "lg" + hx(c.logo))
-                if (!f.exists()) { val t = File(f.path + ".t"); open(c.logo).use { s -> t.outputStream().use { s.copyTo(it) } }; t.renameTo(f) }
+                // Persistent app-private storage: unlike cacheDir, Android does not evict these logos under storage pressure.
+                val logoDir = File(filesDir, "channel-logos").apply { if (!exists()) mkdirs() }
+                val f = File(logoDir, hx(c.logo))
+                if (!f.exists() || f.length() == 0L) {
+                    val t = File(f.path + ".tmp")
+                    open(c.logo).use { input -> t.outputStream().buffered().use { output -> input.copyTo(output) } }
+                    if (t.length() > 0L) {
+                        if (f.exists()) f.delete()
+                        if (!t.renameTo(f)) { t.copyTo(f, overwrite = true); t.delete() }
+                    } else t.delete()
+                }
                 val b = decodeChannelLogo(f)
                 if (b != null) { logos.put(c.logo, b); ui.postInvalidate() } else failed.add(c.logo)
             } catch (e: Exception) { failed.add(c.logo) } finally { loading.remove(c.logo) }
