@@ -470,9 +470,7 @@ class MainActivity : Activity() {
             try {
                 val f = File(cacheDir, "lg" + hx(c.logo))
                 if (!f.exists()) { val t = File(f.path + ".t"); open(c.logo).use { s -> t.outputStream().use { s.copyTo(it) } }; t.renameTo(f) }
-                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
-                o.inJustDecodeBounds = false; o.inSampleSize = maxOf(1, o.outWidth / 200)
-                val b = BitmapFactory.decodeFile(f.path, o)
+                val b = decodeChannelLogo(f)
                 if (b != null) { logos.put(c.logo, b); ui.postInvalidate() } else failed.add(c.logo)
             } catch (e: Exception) { failed.add(c.logo) } finally { loading.remove(c.logo) }
         }
