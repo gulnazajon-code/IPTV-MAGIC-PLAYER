@@ -274,10 +274,37 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     }
     fun tile(c: Canvas, ch: Ch, x: Float, y: Float, w: Float, h: Float, bg: Int = FILL) { rr(c, x, y, w, h, 10 * U, bg); drawLogo(c, ch, x, y, w, h) }
     fun drawLogo(c: Canvas, ch: Ch, x: Float, y: Float, w: Float, h: Float) {
-        val b = a.logoOf(ch)
-        if (b == null) { txt(c, ch.name, x + w / 2, y + h / 2, w - 12 * U, 22f, WHITE, 700, Paint.Align.CENTER); return }
-        val s = minOf(w * 0.76f / b.width, h * 0.76f / b.height); val bw = b.width * s; val bh = b.height * s
-        p.shader = null; p.color = -1; c.drawBitmap(b, null, RectF(x + (w - bw) / 2, y + (h - bh) / 2, x + (w + bw) / 2, y + (h + bh) / 2), p)
+        // Keep every logo (and its fallback title) strictly inside its own rounded tile.
+        // The channel rows animate underneath a fixed selection frame, so clipping here
+        // prevents a logo from bleeding into neighbouring rows while scrolling.
+        val save = c.save()
+        val clip = Path().apply {
+            addRoundRect(RectF(x, y, x + w, y + h), 10 * U, 10 * U, Path.Direction.CW)
+        }
+        c.clipPath(clip)
+        try {
+            val b = a.logoOf(ch)
+            if (b == null) {
+                txt(c, ch.name, x + w / 2, y + h / 2, w - 12 * U, 22f, WHITE, 700, Paint.Align.CENTER)
+                return
+            }
+
+            // FIT_CENTER: preserve the original aspect ratio and leave safe padding.
+            val s = minOf(w * 0.76f / b.width, h * 0.76f / b.height)
+            val bw = b.width * s
+            val bh = b.height * s
+            val dst = RectF(
+                x + (w - bw) / 2f,
+                y + (h - bh) / 2f,
+                x + (w + bw) / 2f,
+                y + (h + bh) / 2f
+            )
+            p.shader = null
+            p.color = -1
+            c.drawBitmap(b, null, dst, p)
+        } finally {
+            c.restoreToCount(save)
+        }
     }
     // the channel that is playing: a small red dot inside the top-right corner of its logo box (list and guide)
     fun hdr(c: Canvas, s: String, x: Float, cy: Float, maxW: Float) {
