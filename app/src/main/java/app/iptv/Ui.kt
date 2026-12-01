@@ -583,7 +583,10 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             val vi = s + di; val y = M + (s - df) * rh
             if (isSeam(vi)) { seam(c, 24 * U, lw - 24 * U, y + rh / 2, 36 * U); continue }
             val ch = visCh(vi) ?: continue; val pr = a.now(ch); val on = vi == vp
-            tile(c, ch, 22 * U, y + (rh - rh * 0.62f) / 2f, logoW - 30 * U, rh * 0.62f, if (ch == a.cur && !on) FILL else 0)
+            // The selected row's logo is drawn once in the stationary focus slot below.
+            // Do not let it travel with the animated rows: during UP/DOWN animation the
+            // moving row and the focus frame can be at slightly different Y positions.
+            if (!on) tile(c, ch, 22 * U, y + (rh - rh * 0.62f) / 2f, logoW - 30 * U, rh * 0.62f, if (ch == a.cur) FILL else 0)
             val tag = if (a.multi()) (a.sources.find { it.id == ch.src }?.let { "  ·  ${it.name}" } ?: "") else ""
             val nm = "${ch.num}: ${ch.name}$tag"
             txt(c, nm, tx, y + rh * 0.88f, tmax, 23f, if (on && T.redFocus) ONF2 else SEC, 600, Paint.Align.LEFT)
@@ -594,6 +597,12 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             }
         }
         endScroll(c)
+        // Keep the selected channel logo locked inside the fixed logo slot of the focus frame.
+        // The list text and the other channel logos retain their existing scroll animation.
+        a.shown.getOrNull(sel)?.let { ch ->
+            val logoY = hy + (rh - rh * 0.62f) / 2f
+            tile(c, ch, 22 * U, logoY, logoW - 30 * U, rh * 0.62f, 0)
+        }
         a.shown.getOrNull(sel)?.let { ch ->
             val cx = lw + 34 * U; val opts = a.chOptions(ch, false); val full = opts.size * 176 * U + 14 * U
             val cwid = minOf(w - cx - 36 * U, full)
