@@ -20,3 +20,10 @@ This branch adds an independent **VLC Stream Test** launcher to the existing IPT
 This is an engine comparison build, **not yet a full replacement of Media3 throughout the app**. The current TV/phone UI, PiP and catch-up continue using Media3. This staged test avoids breaking the existing app before the problem streams have been checked with LibVLC.
 
 A successful build does not guarantee every provider stream will play: authentication, expired URLs, provider restrictions, unsupported codecs on a device, and malformed streams can still cause failures.
+
+
+## GitHub Actions build compatibility update
+- Android Gradle Plugin upgraded to 8.10.1.
+- Gradle wrapper upgraded to 8.11.1.
+- compileSdk set to 36 because LibVLC 3.7.8 requires Android API 36 or newer at compile time.
+- Workflow installs Android SDK platform 36 and build-tools 36.0.0.
