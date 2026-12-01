@@ -151,7 +151,9 @@ class PhonePlayerUi(private val a: MainActivity) {
         // Keep the TV-only canvas hidden on a handset; all channel selection is touch-native here.
         a.ui.visibility = View.GONE
         a.snow.visibility = View.GONE
-        a.root.addView(host, 0, FrameLayout.LayoutParams(-1, -1))
+        // Keep the handset shell above the legacy TV overlays so touch controls and video receive input.
+        a.root.addView(host, FrameLayout.LayoutParams(-1, -1))
+        host.bringToFront()
         refresh()
     }
 

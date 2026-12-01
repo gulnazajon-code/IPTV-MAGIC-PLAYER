@@ -60,6 +60,7 @@ const val ROW_SCALE = 0.95f // 1.0 = original layout; lower = rows slightly shor
 class MainActivity : Activity() {
     lateinit var root: FrameLayout; lateinit var pv: PlayerView; lateinit var pip: Pip; lateinit var ghost: Box; lateinit var heldV: TextView; lateinit var osd: TextView; lateinit var numV: TextView; lateinit var ui: Ui; lateinit var snow: Snow; lateinit var blurLayer: BlurLayer; lateinit var banner: Banner; lateinit var msg: TextView; lateinit var spin: ProgressBar
     lateinit var player: ExoPlayer; lateinit var prefs: SharedPreferences
+    var phoneUi: PhonePlayerUi? = null
     lateinit var catchupBar: CatchupBar
     var channels = listOf<Ch>(); var shown = listOf<Ch>(); var groups = listOf("★ Favorites", "All")
     var sources = listOf<Src>(); var epgs = listOf<Epg>(); var act = 0; var grp = 1
@@ -208,12 +209,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        // The existing TV interface is authored for a 16:9 canvas. Keep that exact layout on phones
-        // by presenting the same UI in landscape instead of shrinking the TV design into portrait.
-        val hasTouch = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
-        if (hasTouch && resources.configuration.smallestScreenWidthDp < 600) {
-            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
+        // Handsets use the touch-first phone shell; Android TV keeps the original remote-first UI.
+        // Do not force landscape on phones: it breaks the native touch layout and screen sizing.
         prefs = getSharedPreferences("p", 0); keys = RemoteKeys(prefs)
         prefs.getString("updTag", null)?.let { t ->   // an update found before the restart, unless it is installed by now
             if (isNewer(t, packageManager.getPackageInfo(packageName, 0).versionName ?: "0")) { updTag = t; updUrl = prefs.getString("updUrl", "") ?: ""; updState = 3 } }
@@ -262,7 +259,15 @@ class MainActivity : Activity() {
         setContentView(root); refreshTheme()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
-        if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
+        if (isPhoneFormFactor()) {
+            phoneUi = PhonePlayerUi(this)
+            phoneUi?.install()
+        }
+        if (sources.isEmpty()) {
+            if (phoneUi == null) settings()
+        } else {
+            activate(prefs.getInt("act", 0), false, true)
+        }
     }
 
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
@@ -457,6 +462,7 @@ class MainActivity : Activity() {
         groups = listOf("★ Favorites", "All") + c.map { it.group }.distinct()
         val saved = if (boot) groups.indexOf(prefs.getString("grp", "All")) else -1   // remembered category (by name: every playlist has its own)
         selectGroup(if (saved >= 0) saved else if (keepFav && grp == 0) 0 else 1)   // switching playlist because a favorite was played: stay in Favorites
+        phoneUi?.refresh()
         val last = if (boot) c.firstOrNull { it.url == prefs.getString("last", null) } else null
         if (last != null) play(last)
         else if (ui.side) { ui.catSel = ui.catActive(); ui.plSel = ui.plActive(); ui.invalidate() }   // playlist picked in the side panels: keep them open
