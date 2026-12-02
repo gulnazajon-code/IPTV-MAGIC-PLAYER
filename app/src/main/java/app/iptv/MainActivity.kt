@@ -394,7 +394,7 @@ class MainActivity : Activity() {
             setTextColor(android.graphics.Color.WHITE)
             textSize = 18f
         }
-        dialog.findViewById<android.widget.TextView>(android.R.id.alertTitle)?.apply {
+        dialog.findViewById<android.widget.TextView>(dialog.context.resources.getIdentifier("alertTitle", "id", "android"))?.apply {
             setTextColor(android.graphics.Color.WHITE)
             textSize = 21f
         }
