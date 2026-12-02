@@ -92,7 +92,68 @@ fun MainActivity.tr(s: String): String {
         "zh" -> mapOf("Choose the app language" to "选择应用语言", "Failed" to "失败", "Checking..." to "正在检查...", "Up to date" to "已是最新版本", "Empty" to "空", "entries" to "条记录", "On" to "开启", "Off" to "关闭", "Not available" to "不可用", "Manual only" to "仅手动", "Every day" to "每天", "Appearance" to "外观", "Playback" to "播放", "Playlists & TV Guide" to "播放列表和电视节目单", "Favorites" to "收藏", "App" to "应用", "Remote Buttons" to "遥控器按键", "Watch" to "观看", "TV Guide" to "电视节目单", "Program Info" to "节目资讯", "Channel Settings" to "频道设置", "Add to Favorites" to "添加到收藏", "Remove from Favorites" to "从收藏中移除", "Hide Channel" to "隐藏频道", "Unhide Channel" to "显示频道", "All" to "全部", "All channels" to "所有频道", "Search" to "搜索", "Settings" to "设置", "Back" to "返回", "Cancel" to "取消", "Save" to "保存", "Remove" to "删除", "OK" to "确定", "Playlists" to "播放列表", "Shared EPGs" to "共享 EPG", "Backup" to "备份", "Restore from file" to "从文件恢复", "Download backup" to "下载备份", "Add playlist" to "添加播放列表", "Name" to "名称", "M3U URL" to "M3U 地址", "EPG URL for this playlist (optional)" to "此播放列表的 EPG 地址（可选）", "Saved. Loading on TV..." to "已保存，正在电视上加载...", "Could not open USB file picker" to "无法打开 USB 文件选择器", "Remind me" to "提醒我", "Reminder set" to "提醒已设置", "Reminder removed" to "提醒已删除", "No guide data" to "没有节目单数据", "Next" to "下一个", "Paused" to "已暂停", "LIVE" to "直播", "Channel Up" to "上一个频道", "Channel Down" to "下一个频道", "Open Main Menu" to "打开主菜单", "Audio, subtitles, aspect ratio and audio delay for the channel you are watching." to "当前频道的音频、字幕、画面比例和音频延迟。", "New Year" to "新年", "Christmas" to "圣诞节", "Halloween" to "万圣节")
         else -> emptyMap()
     }
-    return dict[s] ?: common[s] ?: s
+    // Additional fixed interface labels used across TV screens, player overlays and dialogs.
+    // Channel names, playlist metadata and programme/EPG content are deliberately not translated.
+    val extra = when (lang) {
+        "ru" -> mapOf(
+            "No channels" to "Нет каналов", "Today" to "Сегодня", "Tomorrow" to "Завтра", "Yesterday" to "Вчера",
+            "Starting now" to "Начинается сейчас", "Upcoming" to "Скоро", "Ended" to "Завершено", "Starts in" to "Начнётся через",
+            "SHOWS ON" to "ПЕРЕДАЧИ", "REMINDER SET" to "НАПОМИНАНИЕ УСТАНОВЛЕНО", "Reminders" to "Напоминания",
+            "Now Playing" to "Сейчас играет", "Program" to "Передача", "Info" to "Информация", "Pin" to "Закрепить",
+            "Pinned" to "Закреплено", "Only one" to "Только один", "this channel" to "этот канал", "Audio" to "Аудио",
+            "Subtitles" to "Субтитры", "Aspect Ratio" to "Соотношение сторон", "Aspect" to "Формат", "Delay" to "Задержка",
+            "Hold OK" to "Удерживайте OK", "Menu" to "Меню", "Top Right" to "Сверху справа", "Bottom Right" to "Снизу справа",
+            "Bottom Left" to "Снизу слева", "Top Left" to "Сверху слева", "Swap" to "Поменять", "Corner" to "Угол",
+            "Unpin" to "Открепить", "Move" to "Переместить", "Remove?" to "Удалить?", "Favorites from it stay saved" to "Избранное останется сохранённым",
+            "Favorite Groups" to "Группы избранного", "Categories" to "Категории", "No guide data" to "Нет данных программы",
+            "Channel Number" to "Номер канала", "Exit App" to "Закрыть приложение", "Move / Choose" to "Перемещение / Выбор",
+            "Go Back" to "Назад", "Reset All Buttons" to "Сбросить все кнопки", "Add Button…" to "Добавить кнопку…",
+            "Reset to Default" to "Сбросить по умолчанию", "Press the button you want to use" to "Нажмите нужную кнопку",
+            "Add to Favorites" to "Добавить в избранное", "Remove Reminder" to "Удалить напоминание", "Remind Me" to "Напомнить",
+            "Watch Catch-up" to "Смотреть архив", "Playlists: hold OK on a playlist to move or remove it" to "Плейлисты: удерживайте OK для перемещения или удаления",
+            "Version" to "Версия", "Made By" to "Создатель", "Free, no ads" to "Бесплатно, без рекламы",
+            "Open source (MIT)" to "Открытый исходный код (MIT)", "Updates & Support" to "Обновления и поддержка",
+            "Press OK to" to "Нажмите OK, чтобы", "Choose" to "Выбрать", "Loading..." to "Загрузка..."
+        )
+        "tg" -> mapOf(
+            "No channels" to "Канал нест", "Today" to "Имрӯз", "Tomorrow" to "Пагоҳ", "Yesterday" to "Дирӯз",
+            "Starting now" to "Ҳоло оғоз мешавад", "Upcoming" to "Дар пеш", "Ended" to "Анҷом ёфт", "Starts in" to "Оғоз мешавад пас аз",
+            "SHOWS ON" to "БАРНОМАҲО", "REMINDER SET" to "ЁДРАС ГУЗОШТА ШУД", "Reminders" to "Ёдраскуниҳо",
+            "Now Playing" to "Ҳоло пахш мешавад", "Program" to "Барнома", "Info" to "Маълумот", "Pin" to "Собит кардан",
+            "Pinned" to "Собит шуд", "Only one" to "Танҳо якто", "this channel" to "ин канал", "Audio" to "Овоз",
+            "Subtitles" to "Зернавис", "Aspect Ratio" to "Таносуби тасвир", "Aspect" to "Тасвир", "Delay" to "Таъхир",
+            "Hold OK" to "OK-ро нигоҳ доред", "Menu" to "Меню", "Top Right" to "Боло рост", "Bottom Right" to "Поён рост",
+            "Bottom Left" to "Поён чап", "Top Left" to "Боло чап", "Swap" to "Иваз кардан", "Corner" to "Гӯша",
+            "Unpin" to "Озод кардан", "Move" to "Ҷойивазкунӣ", "Remove?" to "Ҳазф шавад?", "Favorites from it stay saved" to "Дӯстдоштаҳо нигоҳ дошта мешаванд",
+            "Favorite Groups" to "Гурӯҳҳои дӯстдошта", "Categories" to "Категорияҳо", "No guide data" to "Маълумоти барнома нест",
+            "Channel Number" to "Рақами канал", "Exit App" to "Баромадан аз барнома", "Move / Choose" to "Ҷойивазкунӣ / Интихоб",
+            "Go Back" to "Бозгашт", "Reset All Buttons" to "Аз нав танзим кардани тугмаҳо", "Add Button…" to "Иловаи тугма…",
+            "Reset to Default" to "Барқарор ба ҳолати аввал", "Press the button you want to use" to "Тугмаи дилхоҳро пахш кунед",
+            "Remove Reminder" to "Ҳазфи ёдрас", "Remind Me" to "Ёдрас кун", "Watch Catch-up" to "Тамошои архив",
+            "Version" to "Версия", "Made By" to "Сохтааст", "Free, no ads" to "Ройгон, бе реклама",
+            "Open source (MIT)" to "Рамзи кушода (MIT)", "Updates & Support" to "Навсозӣ ва дастгирӣ",
+            "Choose" to "Интихоб", "Loading..." to "Бор шуда истодааст..."
+        )
+        else -> mapOf(
+            "No channels" to "没有频道", "Today" to "今天", "Tomorrow" to "明天", "Yesterday" to "昨天",
+            "Starting now" to "现在开始", "Upcoming" to "即将开始", "Ended" to "已结束", "Starts in" to "开始于",
+            "SHOWS ON" to "正在播放", "REMINDER SET" to "提醒已设置", "Reminders" to "提醒",
+            "Now Playing" to "正在播放", "Program" to "节目", "Info" to "信息", "Pin" to "固定",
+            "Pinned" to "已固定", "Only one" to "仅一个", "this channel" to "此频道", "Audio" to "音频",
+            "Subtitles" to "字幕", "Aspect Ratio" to "画面比例", "Aspect" to "比例", "Delay" to "延迟",
+            "Hold OK" to "按住 OK", "Menu" to "菜单", "Top Right" to "右上", "Bottom Right" to "右下",
+            "Bottom Left" to "左下", "Top Left" to "左上", "Swap" to "交换", "Corner" to "角落",
+            "Unpin" to "取消固定", "Move" to "移动", "Remove?" to "删除？", "Favorites from it stay saved" to "收藏内容仍会保留",
+            "Favorite Groups" to "收藏分组", "Categories" to "分类", "No guide data" to "没有节目单数据",
+            "Channel Number" to "频道编号", "Exit App" to "退出应用", "Move / Choose" to "移动 / 选择",
+            "Go Back" to "返回", "Reset All Buttons" to "重置所有按键", "Add Button…" to "添加按键…",
+            "Reset to Default" to "恢复默认", "Press the button you want to use" to "按下要使用的按键",
+            "Remove Reminder" to "删除提醒", "Remind Me" to "提醒我", "Watch Catch-up" to "观看回看",
+            "Version" to "版本", "Made By" to "开发者", "Free, no ads" to "免费，无广告",
+            "Open source (MIT)" to "开源 (MIT)", "Updates & Support" to "更新与支持", "Choose" to "选择", "Loading..." to "加载中..."
+        )
+    }
+    return dict[s] ?: common[s] ?: extra[s] ?: s
 }
 
 // settings panel rows: name to current value
