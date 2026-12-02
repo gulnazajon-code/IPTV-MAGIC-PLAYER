@@ -1486,14 +1486,6 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             okIdle = false
             if (ok) groupHoldTriggered = false
         }
-        // Hold OK on a category for 10 seconds to create/change its parental password.
-        if (side && sideFocus == 1 && ok && e.repeatCount > 0 &&
-            !groupHoldTriggered && e.eventTime - e.downTime >= 10_000L) {
-            groupHoldTriggered = true
-            val folder = catItems().getOrNull(catSel)
-            if (folder != null && a.grp != 0) a.setGroupPassword(folder)
-            touch(); invalidate(); return true
-        }   // any other button keeps the program info up the usual 30 s
         if (k == KeyEvent.KEYCODE_BACK) {
             when {
                 side && (plMenu >= 0 || plAsk >= 0) -> { plMenu = -1; plAsk = -1 }

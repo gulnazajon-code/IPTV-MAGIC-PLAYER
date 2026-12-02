@@ -434,8 +434,8 @@ class MainActivity : Activity() {
         val key = groupControlKey(groupName)
         val saved = prefs.getString(key, null)
         if (saved == null || unlockedGroupKey == key) {
-            unlockedGroupKey = key
             open()
+            if (saved != null) unlockedGroupKey = key
             return
         }
         val input = EditText(this).apply {
@@ -452,9 +452,9 @@ class MainActivity : Activity() {
                 dialog.setOnShowListener {
                     dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (passwordHash(input.text.toString()) == saved) {
-                            unlockedGroupKey = key
                             dialog.dismiss()
                             open()
+                            unlockedGroupKey = key
                         } else input.error = "Wrong password"
                     }
                 }
@@ -464,7 +464,9 @@ class MainActivity : Activity() {
 
     fun activate(i: Int, refresh: Boolean, boot: Boolean = false, keepFav: Boolean = false) {
         if (sources.isEmpty()) return
-        act = i.coerceIn(0, sources.lastIndex); prefs.edit().putInt("act", act).apply()
+        val nextPlaylist = i.coerceIn(0, sources.lastIndex)
+        if (nextPlaylist != act) lockCurrentGroup()
+        act = nextPlaylist; prefs.edit().putInt("act", act).apply()
         if (refresh) { epgAt.clear(); chCache.clear() }
         val s = sources[act]
         Thread {
@@ -1239,11 +1241,56 @@ class MainActivity : Activity() {
 
     // BACK is handled here (before any view sees it): a short press goes back, holding it exits the app completely
     var backLong = false; var okHold = false; var okLong = false
+    // Category lock setup uses a real 10-second timer rather than relying on remote repeat events.
+    private val groupOkHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var groupOkPressed = false
+    private var groupOkLongFired = false
+    private var groupOkFolder: String? = null
+    private val groupOkLongAction = Runnable {
+        val folder = groupOkFolder
+        if (groupOkPressed && !groupOkLongFired && ui.side && ui.sideFocus == 1 &&
+            (ui.mode == 1 || ui.mode == 2) && grp != 0 && folder != null &&
+            ui.catItems().getOrNull(ui.catSel) == folder) {
+            groupOkLongFired = true
+            ui.groupHoldTriggered = true
+            setGroupPassword(folder)
+            ui.invalidate()
+        }
+    }
+
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
         if (sleepWarned && ev.action == KeyEvent.ACTION_DOWN) { setSleep(0); return true }
         // while watching (or on the overlay after a channel change) holding OK opens the main menu, so remotes without a Menu
         // button can get there; a short press does OK's own job when it is let go
         val okKey = ev.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || ev.keyCode == KeyEvent.KEYCODE_ENTER
+        // In the category panel, defer OK until release. A 10-second hold opens password setup
+        // even on remotes that do not send repeatCount / isLongPress events.
+        val categoryFocus = ui.side && ui.sideFocus == 1 && (ui.mode == 1 || ui.mode == 2) && grp != 0
+        if (okKey && categoryFocus) {
+            if (ev.action == KeyEvent.ACTION_DOWN) {
+                if (ev.repeatCount == 0 && !groupOkPressed) {
+                    groupOkPressed = true
+                    groupOkLongFired = false
+                    groupOkFolder = ui.catItems().getOrNull(ui.catSel)
+                    groupOkHandler.removeCallbacks(groupOkLongAction)
+                    groupOkHandler.postDelayed(groupOkLongAction, 10_000L)
+                }
+                return true
+            }
+            if (ev.action == KeyEvent.ACTION_UP) {
+                groupOkHandler.removeCallbacks(groupOkLongAction)
+                val wasLong = groupOkLongFired
+                groupOkPressed = false
+                groupOkFolder = null
+                groupOkLongFired = false
+                if (!wasLong) {
+                    ui.onKeyDown(ev.keyCode, KeyEvent(KeyEvent.ACTION_DOWN, ev.keyCode))
+                    ui.invalidate()
+                }
+                return true
+            }
+            return true
+        }
         val plHold = ui.side && ui.sideFocus == 2 && ui.plSel > 0 && ui.plMenu < 0 && ui.plAsk < 0 && (ui.mode == 1 || ui.mode == 2)   // a playlist row: hold OK picks it up to move
         val grpHold = ui.mode == 9 && !ui.bkF   // Favorite Groups: holding OK picks up / drops like a short OK, and its key repeats can't flip it back and forth
         if (okKey && (okHold || plHold || grpHold || ui.mode == 16 || (catchupProg == null && (ui.mode == 0 || (ui.mode == 4 && ui.backMode == 0))))) {
