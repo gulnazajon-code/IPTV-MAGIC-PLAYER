@@ -113,7 +113,13 @@ fun MainActivity.tr(s: String): String {
             "Watch Catch-up" to "Смотреть архив", "Playlists: hold OK on a playlist to move or remove it" to "Плейлисты: удерживайте OK для перемещения или удаления",
             "Version" to "Версия", "Made By" to "Создатель", "Free, no ads" to "Бесплатно, без рекламы",
             "Open source (MIT)" to "Открытый исходный код (MIT)", "Updates & Support" to "Обновления и поддержка",
-            "Press OK to" to "Нажмите OK, чтобы", "Choose" to "Выбрать", "Loading..." to "Загрузка..."
+            "Press OK to" to "Нажмите OK, чтобы", "Choose" to "Выбрать", "Loading..." to "Загрузка...",
+            "Locked folder" to "Заблокированная папка", "Enter password to view channels" to "Введите пароль для просмотра каналов",
+            "Password" to "Пароль", "Enter new password" to "Введите новый пароль", "Confirm password" to "Подтвердите пароль",
+            "Set a password for this category" to "Установите пароль для этой категории", "Lock folder" to "Заблокировать папку",
+            "Unlock" to "Открыть", "Wrong password" to "Неверный пароль", "Use at least 4 digits" to "Используйте не менее 4 цифр",
+            "Passwords do not match" to "Пароли не совпадают", "Folder locked" to "Папка заблокирована",
+            "Do you want to exit?" to "Вы хотите выйти?", "Yes" to "Да", "No" to "Нет"
         )
         "tg" -> mapOf(
             "No channels" to "Канал нест", "Today" to "Имрӯз", "Tomorrow" to "Пагоҳ", "Yesterday" to "Дирӯз",
@@ -132,7 +138,13 @@ fun MainActivity.tr(s: String): String {
             "Remove Reminder" to "Ҳазфи ёдрас", "Remind Me" to "Ёдрас кун", "Watch Catch-up" to "Тамошои архив",
             "Version" to "Версия", "Made By" to "Сохтааст", "Free, no ads" to "Ройгон, бе реклама",
             "Open source (MIT)" to "Рамзи кушода (MIT)", "Updates & Support" to "Навсозӣ ва дастгирӣ",
-            "Choose" to "Интихоб", "Loading..." to "Бор шуда истодааст..."
+            "Choose" to "Интихоб", "Loading..." to "Бор шуда истодааст...",
+            "Locked folder" to "Папкаи қулфшуда", "Enter password to view channels" to "Барои дидани каналҳо паролро ворид кунед",
+            "Password" to "Парол", "Enter new password" to "Пароли навро ворид кунед", "Confirm password" to "Паролро тасдиқ кунед",
+            "Set a password for this category" to "Барои ин гурӯҳ парол гузоред", "Lock folder" to "Қулф кардани папка",
+            "Unlock" to "Кушодан", "Wrong password" to "Парол нодуруст аст", "Use at least 4 digits" to "Камаш 4 рақам ворид кунед",
+            "Passwords do not match" to "Паролҳо мувофиқат намекунанд", "Folder locked" to "Папка қулф шуд",
+            "Do you want to exit?" to "Мехоҳед аз барнома бароед?", "Yes" to "Ҳа", "No" to "Не"
         )
         else -> mapOf(
             "No channels" to "没有频道", "Today" to "今天", "Tomorrow" to "明天", "Yesterday" to "昨天",

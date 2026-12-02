@@ -381,6 +381,33 @@ class MainActivity : Activity() {
         ui.plSel = ui.plSel.coerceIn(0, l.size); ui.invalidate()
     }
 
+    // Shared MifaTV dialog styling: dark glass panel, rounded corners and the app's blue accent.
+    private fun styleMifaDialog(dialog: android.app.AlertDialog) {
+        dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
+            setColor(android.graphics.Color.rgb(13, 35, 83))
+            cornerRadius = 26f
+            setStroke(2, android.graphics.Color.rgb(35, 139, 255))
+        })
+        dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        dialog.window?.setDimAmount(0.58f)
+        dialog.findViewById<android.widget.TextView>(android.R.id.message)?.apply {
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 18f
+        }
+        dialog.findViewById<android.widget.TextView>(android.R.id.alertTitle)?.apply {
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 21f
+        }
+        listOf(android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE,
+            android.app.AlertDialog.BUTTON_NEUTRAL).forEach { which ->
+            dialog.getButton(which)?.apply {
+                setTextColor(android.graphics.Color.rgb(100, 190, 255))
+                isAllCaps = false
+                textSize = 17f
+            }
+        }
+    }
+
     // Parental Control: passwords are stored as SHA-256 hashes and scoped to playlist + category.
     private var unlockedGroupKey: String? = null
     fun lockCurrentGroup() { unlockedGroupKey = null }
@@ -395,11 +422,11 @@ class MainActivity : Activity() {
         if (groupName.isBlank() || groupName == "All" || groupName == "All Favorites") return
         val key = groupControlKey(groupName)
         val first = EditText(this).apply {
-            hint = "Enter new password"
+            hint = tr("Enter new password")
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
         }
         val second = EditText(this).apply {
-            hint = "Confirm password"
+            hint = tr("Confirm password")
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
         }
         val panel = LinearLayout(this).apply {
@@ -408,21 +435,22 @@ class MainActivity : Activity() {
             addView(first); addView(second)
         }
         android.app.AlertDialog.Builder(this)
-            .setTitle("Lock folder: $groupName")
-            .setMessage("Set a password for this category")
+            .setTitle("${tr("Lock folder")}: $groupName")
+            .setMessage(tr("Set a password for this category"))
             .setView(panel)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save", null)
+            .setNegativeButton(tr("Cancel"), null)
+            .setPositiveButton(tr("Save"), null)
             .create().also { dialog ->
                 dialog.setOnShowListener {
+                    styleMifaDialog(dialog)
                     dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val p1 = first.text.toString()
                         val p2 = second.text.toString()
-                        if (p1.length < 4) { first.error = "Use at least 4 digits"; return@setOnClickListener }
-                        if (p1 != p2) { second.error = "Passwords do not match"; return@setOnClickListener }
+                        if (p1.length < 4) { first.error = tr("Use at least 4 digits"); return@setOnClickListener }
+                        if (p1 != p2) { second.error = tr("Passwords do not match"); return@setOnClickListener }
                         prefs.edit().putString(key, passwordHash(p1)).apply()
                         unlockedGroupKey = null
-                        flash("Folder locked: $groupName", 2500)
+                        flash("${tr("Folder locked")}: $groupName", 2500)
                         dialog.dismiss()
                     }
                 }
@@ -439,23 +467,24 @@ class MainActivity : Activity() {
             return
         }
         val input = EditText(this).apply {
-            hint = "Password"
+            hint = tr("Password")
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
         }
         android.app.AlertDialog.Builder(this)
-            .setTitle("Locked folder: $groupName")
-            .setMessage("Enter password to view channels")
+            .setTitle("${tr("Locked folder")}: $groupName")
+            .setMessage(tr("Enter password to view channels"))
             .setView(input)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Unlock", null)
+            .setNegativeButton(tr("Cancel"), null)
+            .setPositiveButton(tr("Unlock"), null)
             .create().also { dialog ->
                 dialog.setOnShowListener {
+                    styleMifaDialog(dialog)
                     dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (passwordHash(input.text.toString()) == saved) {
                             dialog.dismiss()
                             open()
                             unlockedGroupKey = key
-                        } else input.error = "Wrong password"
+                        } else input.error = tr("Wrong password")
                     }
                 }
                 dialog.show()
@@ -1334,11 +1363,11 @@ class MainActivity : Activity() {
     // Ask before leaving the player, matching the confirmation used by other TV players.
     fun confirmExit() {
         android.app.AlertDialog.Builder(this)
-            .setMessage("Вы хотите выйти?")
-            .setPositiveButton("Да") { _, _ -> exitApp() }
-            .setNegativeButton("Нет", null)
+            .setMessage(tr("Do you want to exit?"))
+            .setPositiveButton(tr("Yes")) { _, _ -> exitApp() }
+            .setNegativeButton(tr("No"), null)
             .setCancelable(true)
-            .show()
+            .show().also { styleMifaDialog(it) }
     }
 
     // closes the app for real and frees all of its memory
