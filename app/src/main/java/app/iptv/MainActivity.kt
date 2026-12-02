@@ -380,6 +380,88 @@ class MainActivity : Activity() {
         if (curId == id) activate(0, true) else { act = maxOf(0, l.indexOfFirst { it.id == curId }); prefs.edit().putInt("act", act).apply() }
         ui.plSel = ui.plSel.coerceIn(0, l.size); ui.invalidate()
     }
+
+    // Parental Control: passwords are stored as SHA-256 hashes and scoped to playlist + category.
+    private var unlockedGroupKey: String? = null
+    fun lockCurrentGroup() { unlockedGroupKey = null }
+    private fun groupControlKey(groupName: String): String =
+        "parental:" + (sources.getOrNull(act)?.id ?: "none") + ":" + groupName.trim().lowercase()
+
+    private fun passwordHash(value: String): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+
+    fun setGroupPassword(groupName: String) {
+        if (groupName.isBlank() || groupName == "All" || groupName == "All Favorites") return
+        val key = groupControlKey(groupName)
+        val first = EditText(this).apply {
+            hint = "Enter new password"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        val second = EditText(this).apply {
+            hint = "Confirm password"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 12, 48, 4)
+            addView(first); addView(second)
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Lock folder: $groupName")
+            .setMessage("Set a password for this category")
+            .setView(panel)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val p1 = first.text.toString()
+                        val p2 = second.text.toString()
+                        if (p1.length < 4) { first.error = "Use at least 4 digits"; return@setOnClickListener }
+                        if (p1 != p2) { second.error = "Passwords do not match"; return@setOnClickListener }
+                        prefs.edit().putString(key, passwordHash(p1)).apply()
+                        unlockedGroupKey = null
+                        flash("Folder locked: $groupName", 2500)
+                        dialog.dismiss()
+                    }
+                }
+                dialog.show()
+            }
+    }
+
+    fun enterGroupWithControl(groupName: String, open: () -> Unit) {
+        val key = groupControlKey(groupName)
+        val saved = prefs.getString(key, null)
+        if (saved == null || unlockedGroupKey == key) {
+            unlockedGroupKey = key
+            open()
+            return
+        }
+        val input = EditText(this).apply {
+            hint = "Password"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Locked folder: $groupName")
+            .setMessage("Enter password to view channels")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Unlock", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        if (passwordHash(input.text.toString()) == saved) {
+                            unlockedGroupKey = key
+                            dialog.dismiss()
+                            open()
+                        } else input.error = "Wrong password"
+                    }
+                }
+                dialog.show()
+            }
+    }
+
     fun activate(i: Int, refresh: Boolean, boot: Boolean = false, keepFav: Boolean = false) {
         if (sources.isEmpty()) return
         act = i.coerceIn(0, sources.lastIndex); prefs.edit().putInt("act", act).apply()

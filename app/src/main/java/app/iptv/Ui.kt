@@ -60,6 +60,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     var sideLvl = 0; var sideFocus = 1; var catSel = 1; var plSel = 0   // sideLvl: 0 none, 1 categories, 2 playlists + categories
     var plGrab = false   // a playlist picked up (hold OK) to move it with UP / DOWN; OK drops it
     var plMenu = -1; var plAsk = -1   // the small cards beside a playlist (hold OK): Move / Remove / Cancel, then "Remove?"; the focused row, -1 = closed
+    var groupHoldTriggered = false
     val panTop = HashMap<String, Int>(); val panSelY = HashMap<String, Float>()   // each side panel's first shown row, and where its selected row is (for the cards)
     var shiftD = -1f; var shiftAt = 0L   // the side panels' slide: where the lists start now, eased toward their place
     var side: Boolean
@@ -466,6 +467,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         if (mode == 6) a.setTheme(a.themeIdx, false)   // leaving the theme list without pressing OK: drop the preview
         a.settingsDone()
         val was = mode
+        a.lockCurrentGroup()
         grpGrab = false; plGrab = false; plMenu = -1; plAsk = -1; mode = 0; sideLvl = 0; removeCallbacks(idle); removeCallbacks(remHide); a.snow.close(); if (a.searching) a.endSearch()
         if (animOn() && visibility == View.VISIBLE && was != 0) slideOut(was) else visibility = View.GONE
         a.pip.place()
@@ -1480,7 +1482,18 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         val up = k == KeyEvent.KEYCODE_DPAD_UP; val dn = k == KeyEvent.KEYCODE_DPAD_DOWN
         val lf = k == KeyEvent.KEYCODE_DPAD_LEFT; val rt = k == KeyEvent.KEYCODE_DPAD_RIGHT
         val ok = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER
-        if (e.repeatCount == 0) okIdle = false   // any other button keeps the program info up the usual 30 s
+        if (e.repeatCount == 0) {
+            okIdle = false
+            if (ok) groupHoldTriggered = false
+        }
+        // Hold OK on a category for 10 seconds to create/change its parental password.
+        if (side && sideFocus == 1 && ok && e.repeatCount > 0 &&
+            !groupHoldTriggered && e.eventTime - e.downTime >= 10_000L) {
+            groupHoldTriggered = true
+            val folder = catItems().getOrNull(catSel)
+            if (folder != null && a.grp != 0) a.setGroupPassword(folder)
+            touch(); invalidate(); return true
+        }   // any other button keeps the program info up the usual 30 s
         if (k == KeyEvent.KEYCODE_BACK) {
             when {
                 side && (plMenu >= 0 || plAsk >= 0) -> { plMenu = -1; plAsk = -1 }
@@ -1554,8 +1567,17 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
                     else { val i = plSel - 1; if (i == a.act) a.selectGroup(1) else a.activate(i, false) }   // a playlist opens on All
                     catSel = 0; sideFocus = 1
                 } else {
-                    sideLvl = 0
-                    if (a.grp == 0) { a.favGrp = a.favGroupNames().getOrNull(catSel - 1)?.first; a.selectGroup(0) } else a.selectGroup(catSel + 1)
+                    if (a.grp == 0) {
+                        sideLvl = 0
+                        a.favGrp = a.favGroupNames().getOrNull(catSel - 1)?.first
+                        a.selectGroup(0)
+                    } else {
+                        val folder = catItems().getOrNull(catSel)
+                        if (folder != null) a.enterGroupWithControl(folder) {
+                            sideLvl = 0
+                            a.selectGroup(catSel + 1)
+                        }
+                    }
                 }
             }
         } else if (mode == 11) {
