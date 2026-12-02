@@ -75,6 +75,11 @@ class MainActivity : Activity() {
     val FAV_SORTS = arrayOf("Custom groups", "Order added", "Channel number", "A to Z", "Z to A")
     val FAV_INNER = arrayOf("Order added", "Channel number", "A to Z")
     var errShown = false
+    // Some IPTV servers redirect an expired HLS URL to an MP4 warning video.
+    // Resolve that redirect once and let Media3 play the final MP4 URL as progressive media.
+    var currentRequestUrl: String? = null
+    var mp4FallbackTried = false
+    var resolvingMp4Fallback = false
     val arNames = arrayOf("Fit", "Zoom", "Wider", "Taller")   // Wider for bars at the sides (4:3 shows), Taller for bars top and bottom (films)
     // audio delay per channel (saved as "avd:" + channel url, in ms); + = sound later, - = sound earlier
     // every 50 ms from -30 s to +30 s; in the list Up/Down step 50 ms, Left/Right jump AVD_JUMP steps (1 s)
@@ -317,17 +322,37 @@ class MainActivity : Activity() {
         p.addListener(object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 pv.removeCallbacks(loadRun); pv.removeCallbacks(retryRun); hideLoading()
-                if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && retryN < MAX_RETRY) {   // fell behind a live stream: jump back to live
-                    retryN++; player.seekToDefaultPosition(); player.prepare(); return
+                // Expired IPTV links may redirect to a warning MP4. Resolve the final URL
+                // and retry it as progressive MP4 rather than as HLS.
+                val failedUrl = currentRequestUrl
+                if (catchupProg == null && !mp4FallbackTried && !resolvingMp4Fallback &&
+                    failedUrl != null && failedUrl.contains(".m3u8", ignoreCase = true)) {
+                    resolvingMp4Fallback = true
+                    Thread {
+                        val resolved = resolveWarningMp4(failedUrl)
+                        runOnUiThread {
+                            resolvingMp4Fallback = false
+                            if (currentRequestUrl == failedUrl && resolved != null) {
+                                mp4FallbackTried = true
+                                retryN = 0
+                                errShown = false
+                                clearMid(); hideLoading()
+                                player.stop(); player.clearMediaItems()
+                                val fallbackItem = MediaItem.Builder()
+                                    .setUri(resolved)
+                                    .setMimeType(MimeTypes.VIDEO_MP4)
+                                    .build()
+                                player.setMediaItem(fallbackItem)
+                                player.prepare()
+                                player.playWhenReady = true
+                            } else {
+                                showPlayerError(e)
+                            }
+                        }
+                    }.start()
+                    return
                 }
-                errShown = true
-                logErr((cur?.name ?: "Stream") + (if (catchupProg != null) " (catch-up)" else "") + ": " + errText(e))
-                val head = cur?.let { "${it.num}: ${it.name}" } ?: "Stream"
-                if (retryN < MAX_RETRY) {
-                    val wait = minOf(30000L, 2500L shl retryN); retryN++
-                    flashMid("$head\n${errText(e)}\nRetry $retryN of $MAX_RETRY in ${wait / 1000} s", wait)
-                    pv.postDelayed(retryRun, wait)
-                } else flashMid("$head\n${errText(e)}\nGave up. Select the channel again to retry", 10000)
+                showPlayerError(e)
             }
             override fun onRenderedFirstFrame() { mainFrame() }
             override fun onPlaybackStateChanged(st: Int) {
@@ -338,6 +363,44 @@ class MainActivity : Activity() {
             }
         })
         return p
+    }
+
+    /** Follow HTTP redirects for an expired HLS URL and return it only when the final
+     * response is an MP4 warning video. The request is performed off the UI thread. */
+    private fun resolveWarningMp4(source: String): String? {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL(source).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                requestMethod = "GET"
+                connectTimeout = 10000
+                readTimeout = 10000
+                setRequestProperty("User-Agent", "Mozilla/5.0")
+                setRequestProperty("Accept", "video/mp4,video/*,*/*")
+                connect()
+            }
+            val code = connection.responseCode
+            val finalUrl = connection.url?.toString() ?: return null
+            val contentType = connection.contentType.orEmpty().lowercase()
+            val isMp4 = contentType.contains("video/mp4") ||
+                finalUrl.substringBefore('?').endsWith(".mp4", ignoreCase = true)
+            if (code in 200..299 && isMp4 && finalUrl != source) finalUrl else null
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { connection?.disconnect() } catch (_: Exception) { }
+        }
+    }
+
+    private fun showPlayerError(e: PlaybackException) {
+        errShown = true
+        logErr((cur?.name ?: "Stream") + (if (catchupProg != null) " (catch-up)" else "") + ": " + errText(e))
+        val head = cur?.let { "${it.num}: ${it.name}" } ?: "Stream"
+        if (retryN < MAX_RETRY) {
+            val wait = minOf(30000L, 2500L shl retryN); retryN++
+            flashMid("$head\n${errText(e)}\nRetry $retryN of $MAX_RETRY in ${wait / 1000} s", wait)
+            pv.postDelayed(retryRun, wait)
+        } else flashMid("$head\n${errText(e)}\nGave up. Select the channel again to retry", 10000)
     }
 
     // a new buffer size needs a new player: the channel that was playing starts again
@@ -975,7 +1038,9 @@ class MainActivity : Activity() {
         cur = c; catchupProg = cp
         catchupSrc = if (cp != null) url else null
         if (cp != null) { catchupBar.resetThumbs(); catchupBar.target = -1L; catchupBar.show() } else catchupBar.visibility = View.GONE
-        errShown = false; retryN = 0; hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun)
+        errShown = false; retryN = 0; mp4FallbackTried = false; resolvingMp4Fallback = false
+        currentRequestUrl = url
+        hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun)
         osd.removeCallbacks(hideOsd); osd.visibility = View.GONE
         val held = cp == null && pip.ch?.url == c.url && !pip.parked   // the pinned channel: it already plays in the corner
         showHeld(if (held) c else null)
