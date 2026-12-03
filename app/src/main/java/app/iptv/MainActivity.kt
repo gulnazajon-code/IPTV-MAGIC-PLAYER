@@ -279,12 +279,7 @@ class MainActivity : Activity() {
 
     // builds the player (the buffer size is chosen here)
     fun makePlayer(): ExoPlayer {
-        val ds = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setUserAgent("Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
-            .setConnectTimeoutMs(15000)
-            .setReadTimeoutMs(20000)
-            .setKeepPostFor302Redirects(true)
+        val ds = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("Mozilla/5.0").setConnectTimeoutMs(10000)
         // the audio clock is shifted by the channel's delay; video follows that clock, so the picture moves against the sound
         val rf = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
