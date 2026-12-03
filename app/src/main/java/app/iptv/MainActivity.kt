@@ -659,7 +659,7 @@ class MainActivity : Activity() {
     val coll: java.text.Collator by lazy { java.text.Collator.getInstance(java.util.Locale("fi")).apply { strength = java.text.Collator.SECONDARY } }   // ignores case, knows ä ö å
 
     // SQL LIKE pattern for the typed text; % and _ are escaped so they are searched as normal characters
-    fun likeArg(q: String) = "%" + q.replace("\", "\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    fun likeArg(q: String) = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
     // guide keys of the programmes that are on right now and have the typed text in their title (one query for every playlist's guide)
     fun keysOnNow(q: String): HashSet<String> {
