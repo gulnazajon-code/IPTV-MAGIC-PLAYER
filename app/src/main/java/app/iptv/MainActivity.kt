@@ -26,10 +26,6 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
 import android.util.Xml
 import android.view.*
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.WebResourceRequest
 import android.widget.*
 import androidx.media3.common.*
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -62,7 +58,7 @@ const val REVERSED = false   // Telia style: higher channel numbers above, UP = 
 const val ROW_SCALE = 0.95f // 1.0 = original layout; lower = rows slightly shorter, so the options bar, info box and chips sit higher (everything stays aligned)
 
 class MainActivity : Activity() {
-    lateinit var root: FrameLayout; lateinit var pv: PlayerView; lateinit var webPlayer: WebView; lateinit var pip: Pip; lateinit var ghost: Box; lateinit var heldV: TextView; lateinit var osd: TextView; lateinit var numV: TextView; lateinit var ui: Ui; lateinit var snow: Snow; lateinit var blurLayer: BlurLayer; lateinit var banner: Banner; lateinit var msg: TextView; lateinit var spin: ProgressBar
+    lateinit var root: FrameLayout; lateinit var pv: PlayerView; lateinit var pip: Pip; lateinit var ghost: Box; lateinit var heldV: TextView; lateinit var osd: TextView; lateinit var numV: TextView; lateinit var ui: Ui; lateinit var snow: Snow; lateinit var blurLayer: BlurLayer; lateinit var banner: Banner; lateinit var msg: TextView; lateinit var spin: ProgressBar
     lateinit var player: ExoPlayer; lateinit var prefs: SharedPreferences
     lateinit var catchupBar: CatchupBar
     var channels = listOf<Ch>(); var shown = listOf<Ch>(); var groups = listOf("★ Favorites", "All")
@@ -84,11 +80,6 @@ class MainActivity : Activity() {
     var currentRequestUrl: String? = null
     var mp4FallbackTried = false
     var resolvingMp4Fallback = false
-    // Compatibility fallback: if the native decoder fails or never renders a frame, try WebView/HLS.js.
-    var webFallbackTried = false
-    var webFallbackActive = false
-    var firstFrameReceived = false
-    val webFallbackRun = Runnable { if (cur != null && !firstFrameReceived && !webFallbackTried && !webFallbackActive) startWebFallback(currentRequestUrl) }
     val arNames = arrayOf("Fit", "Zoom", "Wider", "Taller")   // Wider for bars at the sides (4:3 shows), Taller for bars top and bottom (films)
     // audio delay per channel (saved as "avd:" + channel url, in ms); + = sound later, - = sound earlier
     // every 50 ms from -30 s to +30 s; in the list Up/Down step 50 ms, Left/Right jump AVD_JUMP steps (1 s)
@@ -240,22 +231,6 @@ class MainActivity : Activity() {
         loadFavPrefs(); fontIdx = prefs.getInt("fontSize", 1).coerceIn(0, FONT_NAMES.lastIndex)
         root = FrameLayout(this); root.setBackgroundColor(0xFF000000.toInt())
         pv = PlayerView(this).apply { useController = false; keepScreenOn = true }; root.addView(pv)
-        webPlayer = WebView(this).apply {
-            visibility = View.GONE
-            setBackgroundColor(android.graphics.Color.BLACK)
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            settings.loadsImagesAutomatically = false
-            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            webChromeClient = WebChromeClient()
-            webViewClient = object : WebViewClient() {
-                override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceError?) {
-                    if (request?.isForMainFrame == true) runOnUiThread { if (webFallbackActive) flashMid("Web player could not load this stream", 3500) }
-                }
-            }
-        }
-        root.addView(webPlayer, FrameLayout.LayoutParams(-1, -1))
         // pinned channel: the "is pinned" notice in place of the video, the corner picture, and the still frame used by Swap
         heldV = TextView(this).apply {
             setBackgroundColor(0xFF000000.toInt()); setTextColor(-1); gravity = Gravity.CENTER; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(40f)); setLineSpacing(px(14f), 1f)
@@ -304,7 +279,12 @@ class MainActivity : Activity() {
 
     // builds the player (the buffer size is chosen here)
     fun makePlayer(): ExoPlayer {
-        val ds = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("Mozilla/5.0").setConnectTimeoutMs(10000)
+        val ds = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setUserAgent("Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(20000)
+            .setKeepPostFor302Redirects(true)
         // the audio clock is shifted by the channel's delay; video follows that clock, so the picture moves against the sound
         val rf = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
@@ -370,8 +350,6 @@ class MainActivity : Activity() {
                                 player.setMediaItem(fallbackItem)
                                 player.prepare()
                                 player.playWhenReady = true
-                            } else if (!webFallbackTried && currentRequestUrl != null) {
-                                startWebFallback(currentRequestUrl)
                             } else {
                                 showPlayerError(e)
                             }
@@ -379,10 +357,9 @@ class MainActivity : Activity() {
                     }.start()
                     return
                 }
-                if (!webFallbackTried && currentRequestUrl != null) { startWebFallback(currentRequestUrl); return }
                 showPlayerError(e)
             }
-            override fun onRenderedFirstFrame() { firstFrameReceived = true; pv.removeCallbacks(webFallbackRun); webPlayer.visibility = View.GONE; pv.visibility = View.VISIBLE; webFallbackActive = false; mainFrame() }
+            override fun onRenderedFirstFrame() { mainFrame() }
             override fun onPlaybackStateChanged(st: Int) {
                 pv.removeCallbacks(loadRun)
                 if (st == Player.STATE_BUFFERING) { if (!errShown) pv.postDelayed(loadRun, 700) } else hideLoading()
@@ -391,24 +368,6 @@ class MainActivity : Activity() {
             }
         })
         return p
-    }
-
-    /** Start the browser-based HLS compatibility path after native playback fails or stays black. */
-    private fun startWebFallback(url: String?) {
-        if (url.isNullOrBlank() || webFallbackTried || isFinishing) return
-        webFallbackTried = true
-        webFallbackActive = true
-        pv.removeCallbacks(webFallbackRun)
-        try { player.stop() } catch (_: Exception) {}
-        pv.visibility = View.GONE
-        webPlayer.visibility = View.VISIBLE
-        // HLS.js uses Media Source Extensions where available; the native HTML5 video path
-        // remains as a secondary option on WebViews that provide native HLS support.
-        val safeUrl = org.json.JSONObject.quote(url)
-        val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}video{width:100%;height:100%;object-fit:contain;background:#000}</style></head><body><video id="v" autoplay playsinline></video><script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script><script>const v=document.getElementById('v');const u=$safeUrl;function fail(){document.body.dataset.state='error'};v.onerror=fail;if(window.Hls&&Hls.isSupported()){const h=new Hls({enableWorker:true,lowLatencyMode:false,backBufferLength:30,maxBufferLength:30});h.loadSource(u);h.attachMedia(v);h.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)fail()});h.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));}else{v.src=u;v.play().catch(()=>{});}</script></body></html>"""
-        webPlayer.loadDataWithBaseURL("https://mifatv.local/", html, "text/html", "UTF-8", null)
-        flashMid("Trying compatibility player…", 2500)
-        logErr("WEB FALLBACK: ${hostOf(url)}")
     }
 
     /** Follow HTTP redirects for an expired HLS URL and return it only when the final
@@ -1085,10 +1044,8 @@ class MainActivity : Activity() {
         catchupSrc = if (cp != null) url else null
         if (cp != null) { catchupBar.resetThumbs(); catchupBar.target = -1L; catchupBar.show() } else catchupBar.visibility = View.GONE
         errShown = false; retryN = 0; mp4FallbackTried = false; resolvingMp4Fallback = false
-        webFallbackTried = false; webFallbackActive = false; firstFrameReceived = false
         currentRequestUrl = url
-        hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun); pv.removeCallbacks(webFallbackRun)
-        webPlayer.visibility = View.GONE; pv.visibility = View.VISIBLE
+        hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun)
         osd.removeCallbacks(hideOsd); osd.visibility = View.GONE
         val held = cp == null && pip.ch?.url == c.url && !pip.parked   // the pinned channel: it already plays in the corner
         showHeld(if (held) c else null)
@@ -1098,7 +1055,6 @@ class MainActivity : Activity() {
             if (cp != null) setMimeType(MimeTypes.APPLICATION_M3U8)
         }.build()
         player.setMediaItem(item); player.prepare(); player.playWhenReady = true
-        pv.postDelayed(webFallbackRun, 15000L)
         }
         // set the new delay on the playback thread after the switch, so the old stream's last frames keep their clock
         val us = avdMs(c) * 1000L; player.createMessage { _, _ -> avdUs = us }.send()
@@ -1537,10 +1493,10 @@ class MainActivity : Activity() {
         return true
     }
 
-    override fun onStop() { super.onStop(); pv.removeCallbacks(webFallbackRun); if (webFallbackActive) webPlayer.evaluateJavascript("document.getElementById('v')?.pause()", null); if (catchupProg == null) player.stop() else player.pause(); pip.stop();   // live: let go of the hardware decoders while in the background; catch-up keeps its position
+    override fun onStop() { super.onStop(); if (catchupProg == null) player.stop() else player.pause(); pip.stop();   // live: let go of the hardware decoders while in the background; catch-up keeps its position
         stopServer(); pv.removeCallbacks(epgTick); pv.removeCallbacks(updTick); pv.removeCallbacks(remRun) }
     override fun onStart() {
-        super.onStart(); pip.start(); if (webFallbackActive) webPlayer.evaluateJavascript("document.getElementById('v')?.play()", null) else if (cur != null) { if (player.playbackState == Player.STATE_IDLE) { player.prepare(); player.playWhenReady = true } else player.play() }
+        super.onStart(); pip.start(); if (cur != null) { if (player.playbackState == Player.STATE_IDLE) { player.prepare(); player.playWhenReady = true } else player.play() }
         pv.removeCallbacks(updTick); pv.postDelayed(updTick, 30_000L)
         pv.removeCallbacks(remRun); pv.postDelayed(remRun, 5_000L)
         pv.removeCallbacks(epgTick); pv.postDelayed(epgTick, 60_000L)   // coming back from Home: refresh the guide a minute later if it is older than the refresh setting
@@ -1551,7 +1507,7 @@ class MainActivity : Activity() {
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) { logos.evictAll(); progCache.evictAll(); descCache.evictAll(); hitKey.clear() }
     }
     override fun onDestroy() {
-        super.onDestroy(); pv.removeCallbacks(webFallbackRun); player.release(); pip.drop(); try { webPlayer.stopLoading(); webPlayer.destroy() } catch (_: Exception) {}
+        super.onDestroy(); player.release(); pip.drop()
         if (exiting) { try { epgDb.close() } catch (e: Exception) {}; android.os.Process.killProcess(android.os.Process.myPid()) }
     }
 }
