@@ -227,9 +227,3 @@ Audio delay fixes:
 ## 1.4.1
 
 - Redesigned the playlist setup panel: text on the left, QR code on the right.
-
-
-## 2.4.6 — Media3 1.11.0 upgrade
-- Updated Media3 ExoPlayer, HLS and UI modules together to 1.11.0.
-- Updated Kotlin Gradle plugin to 2.2.0, Android Gradle Plugin to 8.10.1, Gradle wrapper to 8.11.1, and compile/target SDK to 35 for toolchain alignment.
-- Preserved the existing player implementation, playlists, UI and app features.
