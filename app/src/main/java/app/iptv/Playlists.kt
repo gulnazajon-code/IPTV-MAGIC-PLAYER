@@ -240,6 +240,30 @@ fun MainActivity.parseM3u(lines: Sequence<String>): List<Ch> {
     // #EXTGRP can be before #EXTINF or between #EXTINF and the stream URL.
     var pendingExtGrp: String? = null
 
+    // Some provider playlists use the non-standard order URL -> EXTINF -> EXTGRP.
+    // Keep that URL pending and pair it with the following channel metadata.
+    var pendingUrlBeforeExtinf: String? = null
+
+    fun addCurrent(url: String) {
+        if (!haveExtinf || url.isBlank()) return
+        out.add(
+            Ch(
+                id = id,
+                name = name,
+                group = cleanGroup(group),
+                url = url,
+                logo = logo,
+                num = if (number > 0) number else out.size + 1,
+                catchup = catchupMode,
+                cSrc = catchupSource,
+                cDays = catchupDays
+            )
+        )
+        haveExtinf = false
+        hasExtinfGroup = false
+        pendingExtGrp = null
+    }
+
     for (raw in lines) {
         val line = raw.trim().removePrefix("\uFEFF")
         if (line.isEmpty()) continue
@@ -292,25 +316,29 @@ fun MainActivity.parseM3u(lines: Sequence<String>): List<Ch> {
                 }
             }
 
-            haveExtinf && !line.startsWith("#") -> {
-                out.add(
-                    Ch(
-                        id = id,
-                        name = name,
-                        group = cleanGroup(group),
-                        url = line,
-                        logo = logo,
-                        num = if (number > 0) number else out.size + 1,
-                        catchup = catchupMode,
-                        cSrc = catchupSource,
-                        cDays = catchupDays
-                    )
-                )
-                haveExtinf = false
-                hasExtinfGroup = false
-                pendingExtGrp = null
+            !line.startsWith("#") -> {
+                if (haveExtinf) {
+                    val previousUrl = pendingUrlBeforeExtinf
+                    if (previousUrl != null) {
+                        // Reverse-order provider format: this URL completes the prior
+                        // channel metadata; the current URL belongs to the next EXTINF.
+                        addCurrent(previousUrl)
+                        pendingUrlBeforeExtinf = line
+                    } else {
+                        // Standard M3U format: EXTINF/EXTGRP followed by its URL.
+                        addCurrent(line)
+                    }
+                } else {
+                    // URL appears before its EXTINF in some provider playlists.
+                    pendingUrlBeforeExtinf = line
+                }
             }
         }
+    }
+
+    // Flush the final channel in URL -> EXTINF playlists.
+    if (haveExtinf && pendingUrlBeforeExtinf != null) {
+        addCurrent(pendingUrlBeforeExtinf!!)
     }
 
     return out
