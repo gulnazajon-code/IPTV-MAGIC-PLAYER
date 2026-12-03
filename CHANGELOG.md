@@ -1,3 +1,8 @@
+## 2.4.4
+- Added automatic browser/HLS.js compatibility fallback when native playback fails or does not render a first video frame within 15 seconds.
+- Native Media3 remains the primary playback engine; existing playlist, EPG, favorites, and UI flows are preserved.
+- Web fallback depends on WebView/MSE support, network access to the HLS.js CDN, and CORS permission from the stream server.
+
 # Changelog
 
 ## 2.4.3 — Android phone touch compatibility
