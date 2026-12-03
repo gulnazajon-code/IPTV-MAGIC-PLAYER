@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0 — IPTV MAGIC PLAYER Magic Blue Edition
+- Rebranded the application as IPTV MAGIC PLAYER.
+- Introduced the custom Magic Blue accent as the default theme.
+- Refreshed the touch interface palette with a deep navy background, cyan highlights and refined brand typography.
+- Updated the playlist-management web page logo and accent palette to match.
+- Kept the existing Media3 playback engine and playlist/EPG storage implementation unchanged in this visual refresh.
+
 ## 2.4.3 — Android phone touch compatibility
 - Keep the existing Android TV menu, screens, channel logic, and player implementation.
 - On touchscreen phones, launch the same 16:9 TV interface in landscape orientation.

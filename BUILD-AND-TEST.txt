@@ -1,0 +1,23 @@
+IPTV MAGIC PLAYER 3.0.0 — MAGIC BLUE EDITION
+
+This is the updated Android Studio source project.
+
+Changes in this pass:
+- App label: IPTV MAGIC PLAYER
+- Version: 3.0.0 (versionCode 26)
+- Default TV accent: Magic Blue / cyan
+- Phone/tablet touch UI: deep navy + cyan visual refresh
+- Playlist web setup page logo and accent updated
+- Existing playback, playlist, EPG, favorites and catch-up code paths were intentionally preserved
+
+Build:
+1. Open this folder in Android Studio.
+2. Let Gradle sync complete.
+3. Select Build > Build Bundle(s) / APK(s) > Build APK(s).
+4. Debug APK output: app/build/outputs/apk/debug/app-debug.apk
+
+Important:
+- This archive contains source code, not a prebuilt APK.
+- To update an installed app, Android requires the same signing certificate as the installed version.
+- If the signing key differs, Android will reject the update. Uninstalling first may remove local data; back up playlists/settings before doing so.
+- Build/runtime testing must be completed on the target Android phone and TV Box.
