@@ -2,12 +2,12 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "app.iptv"
     compileSdk = 34
-    defaultConfig { applicationId = "app.iptv"; minSdk = 21; targetSdk = 34; versionCode = 26; versionName = "3.0.0"; manifestPlaceholders["appLabel"] = "IPTV MAGIC PLAYER" }
+    defaultConfig { applicationId = "app.iptv"; minSdk = 21; targetSdk = 34; versionCode = 24; versionName = "2.4.3"; manifestPlaceholders["appLabel"] = "MifaTV" }
     // "dev" = the Apple TV redesign test build: its own app id and name, so it installs next to the normal MifaTV
     buildTypes {
         create("dev") {
-            initWith(getByName("release")); applicationIdSuffix = ".dev"; versionNameSuffix = "-preview"
-            manifestPlaceholders["appLabel"] = "IPTV MAGIC PLAYER Preview"; matchingFallbacks += listOf("release")
+            initWith(getByName("release")); applicationIdSuffix = ".dev"; versionNameSuffix = "-dev"
+            manifestPlaceholders["appLabel"] = "MifaTV Dev"; matchingFallbacks += listOf("release")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_1_8; targetCompatibility = JavaVersion.VERSION_1_8 }

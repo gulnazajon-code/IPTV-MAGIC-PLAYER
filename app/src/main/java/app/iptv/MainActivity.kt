@@ -96,7 +96,9 @@ class MainActivity : Activity() {
     // the channel the settings tiles show: the playing one, else the highlighted one in the list
     fun subCh() = cur ?: shown.getOrNull(ui.sel)
     // a stream that fails is retried a few times with a growing pause, then left alone until you pick the channel again
-    var retryN = 0; val MAX_RETRY = 5
+    var retryN = 0
+    // Keep retrying the selected live channel until it recovers or the user selects another channel.
+    val MAX_RETRY = Int.MAX_VALUE
     // the last problems since the app started (newest first), shown in Settings > Error log
     val errLog = java.util.concurrent.CopyOnWriteArrayList<String>()
     fun logErr(m: String) {
@@ -111,7 +113,65 @@ class MainActivity : Activity() {
     val BUF_NAMES = arrayOf("Fast Start", "Steady")
     var bufIdx = 0; var bufDirty = false
     var plDays = 7   // playlists are downloaded again when their file is older than this many days (0 = only by hand)
-    val retryRun = Runnable { if (cur != null) player.prepare() }
+    val retryRun = Runnable {
+        if (cur != null) {
+            try {
+                player.stop()
+                player.prepare()
+                player.playWhenReady = true
+            } catch (_: Exception) { }
+        }
+    }
+
+    // Android notifies us when Internet connectivity returns. Retry the same channel immediately.
+    private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
+    private var networkRequest: android.net.NetworkRequest? = null
+    private var networkRegistered = false
+
+    private fun registerInternetRecovery() {
+        if (networkRegistered) return
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val request = android.net.NetworkRequest.Builder()
+            .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                runOnUiThread {
+                    if (!isFinishing && cur != null && errShown) {
+                        pv.removeCallbacks(retryRun)
+                        retryN = 0
+                        errShown = false
+                        clearMid()
+                        hideLoading()
+                        try {
+                            player.stop()
+                            player.prepare()
+                            player.playWhenReady = true
+                        } catch (_: Exception) {
+                            pv.postDelayed(retryRun, 1500L)
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            cm.registerNetworkCallback(request, callback)
+            networkCallback = callback
+            networkRequest = request
+            networkRegistered = true
+        } catch (_: Exception) { }
+    }
+
+    private fun unregisterInternetRecovery() {
+        val cb = networkCallback ?: return
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            cm.unregisterNetworkCallback(cb)
+        } catch (_: Exception) { }
+        networkCallback = null
+        networkRequest = null
+        networkRegistered = false
+    }
     // a spinner in the middle of the screen shows when a channel is still buffering after a short moment
     var loadingShown = false
     val loadRun = Runnable { if (player.playbackState == Player.STATE_BUFFERING && !errShown) { loadingShown = true; spin.visibility = View.VISIBLE } }
@@ -213,6 +273,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        registerInternetRecovery()
         // The existing TV interface is authored for a 16:9 canvas. Keep that exact layout on phones
         // by presenting the same UI in landscape instead of shrinking the TV design into portrait.
         val hasTouch = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
@@ -400,7 +461,7 @@ class MainActivity : Activity() {
             val wait = minOf(30000L, 2500L shl retryN); retryN++
             flashMid("$head\n${errText(e)}\nRetry $retryN of $MAX_RETRY in ${wait / 1000} s", wait)
             pv.postDelayed(retryRun, wait)
-        } else flashMid("$head\n${errText(e)}\nGave up. Select the channel again to retry", 10000)
+        } else flashMid("$head\n${errText(e)}\nRetrying automatically…", 10000)
     }
 
     // a new buffer size needs a new player: the channel that was playing starts again
@@ -1504,5 +1565,12 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy(); player.release(); pip.drop()
         if (exiting) { try { epgDb.close() } catch (e: Exception) {}; android.os.Process.killProcess(android.os.Process.myPid()) }
+    }
+
+
+    override fun onDestroy() {
+        unregisterInternetRecovery()
+        try { pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun) } catch (_: Exception) { }
+        super.onDestroy()
     }
 }

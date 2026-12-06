@@ -19,7 +19,7 @@ fun blend(a: Int, b: Int, f: Float): Int {
 // accents are Apple's dark-mode system colours; Christmas uses Apple's higher-contrast red so it stays readable on the
 // selected row and is not the same red as the LIVE badge
 val THEMES = listOf(
-    Theme("Magic Blue", 0xFF20C8E8.toInt()),
+    Theme("Purple", 0xFFBF5AF2.toInt()),
     Theme("Blue", 0xFF0A84FF.toInt()),
     Theme("Teal", 0xFF40CBE0.toInt()),
     Theme("Green", 0xFF30D158.toInt()),

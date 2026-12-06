@@ -19,9 +19,9 @@ fun MainActivity.isPhoneFormFactor(): Boolean {
 }
 
 class PhonePlayerUi(private val a: MainActivity) {
-    private val bg = Color.rgb(6, 13, 24)
-    private val panelBg = Color.rgb(15, 29, 46)
-    private val accent = Color.rgb(32, 200, 232)
+    private val bg = Color.rgb(9, 12, 20)
+    private val panelBg = Color.rgb(20, 25, 38)
+    private val accent = Color.rgb(157, 112, 255)
     private lateinit var host: LinearLayout
     private lateinit var playlistSpinner: Spinner
     private lateinit var groupSpinner: Spinner
@@ -37,10 +37,7 @@ class PhonePlayerUi(private val a: MainActivity) {
         a.root.removeView(a.pv)
         host = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.rgb(8, 20, 36), bg)
-            )
+            setBackgroundColor(bg)
             layoutParams = FrameLayout.LayoutParams(-1, -1)
         }
 
@@ -59,26 +56,13 @@ class PhonePlayerUi(private val a: MainActivity) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brandBlock = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
         val brand = TextView(a).apply {
             text = "IPTV MAGIC PLAYER"
             setTextColor(Color.WHITE)
-            textSize = 16f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            letterSpacing = 0.035f
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
         }
-        val brandSub = TextView(a).apply {
-            text = "YOUR ENTERTAINMENT HUB"
-            setTextColor(Color.rgb(111, 190, 211))
-            textSize = 9f
-            letterSpacing = 0.16f
-        }
-        brandBlock.addView(brand)
-        brandBlock.addView(brandSub)
-        header.addView(brandBlock, LinearLayout.LayoutParams(0, dp(46), 1f))
+        header.addView(brand, LinearLayout.LayoutParams(0, dp(42), 1f))
         val add = actionButton("+ Playlist")
         add.setOnClickListener { showAddPlaylistChooser() }
         header.addView(add)
@@ -342,10 +326,7 @@ class PhonePlayerUi(private val a: MainActivity) {
         isAllCaps = false
         textSize = 13f
         setTextColor(Color.WHITE)
-        background = GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.rgb(22, 75, 98), Color.rgb(20, 48, 72))
-        ).apply { cornerRadius = dp(11).toFloat(); setStroke(dp(1), Color.rgb(48, 145, 171)) }
+        background = rounded(Color.rgb(45, 50, 69), dp(10))
         minHeight = dp(40)
         minimumHeight = dp(40)
         setPadding(dp(8), 0, dp(8), 0)
@@ -373,8 +354,8 @@ class PhonePlayerUi(private val a: MainActivity) {
             val ch = getItem(position)
             val playing = a.cur?.url == ch.url
             tv.text = (if (playing) "●  " else "") + ch.name + "\n" + ch.group
-            tv.setTextColor(if (playing) accent else Color.WHITE)
-            tv.setBackgroundColor(if (playing) Color.argb(38, 32, 200, 232) else Color.TRANSPARENT)
+            tv.setTextColor(if (playing) Color.rgb(180, 145, 255) else Color.WHITE)
+            tv.setBackgroundColor(if (playing) Color.argb(35, 157, 112, 255) else Color.TRANSPARENT)
             return tv
         }
     }
