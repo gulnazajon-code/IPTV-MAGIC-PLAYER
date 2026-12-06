@@ -1563,14 +1563,11 @@ class MainActivity : Activity() {
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) { logos.evictAll(); progCache.evictAll(); descCache.evictAll(); hitKey.clear() }
     }
     override fun onDestroy() {
-        super.onDestroy(); player.release(); pip.drop()
-        if (exiting) { try { epgDb.close() } catch (e: Exception) {}; android.os.Process.killProcess(android.os.Process.myPid()) }
-    }
-
-
-    override fun onDestroy() {
         unregisterInternetRecovery()
         try { pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun) } catch (_: Exception) { }
         super.onDestroy()
+        player.release()
+        pip.drop()
+        if (exiting) { try { epgDb.close() } catch (e: Exception) {}; android.os.Process.killProcess(android.os.Process.myPid()) }
     }
 }
