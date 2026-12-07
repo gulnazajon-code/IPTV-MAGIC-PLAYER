@@ -271,3 +271,8 @@ Audio delay fixes:
 ## Build fix v2.0.1
 - Set compileSdk to 36 because Media3 1.11.1 declares Android API 36 as its minimum compile SDK.
 - Kept targetSdk at 35 to avoid unrelated runtime behavior changes while resolving the AAR metadata failure.
+
+
+## Build fix v2.0.2
+- Set minSdk to 23 to satisfy Media3 1.11.1 AAR manifest requirement. This means Android 5.0/5.1 (API 21/22) devices can no longer install this build; Android 6.0+ remains supported.
+- compileSdk remains 36 and targetSdk remains 35.
