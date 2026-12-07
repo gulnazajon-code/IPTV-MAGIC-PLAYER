@@ -383,6 +383,10 @@ class MainActivity : Activity() {
         p.addListener(object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 pv.removeCallbacks(loadRun); pv.removeCallbacks(retryRun); hideLoading()
+                // Ignore a late error from the channel that was replaced during rapid zapping.
+                val failedItemUrl = player.currentMediaItem?.localConfiguration?.uri?.toString()
+                if (failedItemUrl != null && currentRequestUrl != null &&
+                    failedItemUrl != currentRequestUrl) return
                 // Expired IPTV links may redirect to a warning MP4. Resolve the final URL
                 // and retry it as progressive MP4 rather than as HLS.
                 val failedUrl = currentRequestUrl
@@ -459,7 +463,7 @@ class MainActivity : Activity() {
         val head = cur?.let { "${it.num}: ${it.name}" } ?: "Stream"
         if (retryN < MAX_RETRY) {
             val wait = minOf(30000L, 2500L shl retryN); retryN++
-            flashMid("$head\n${errText(e)}\nRetry $retryN of $MAX_RETRY in ${wait / 1000} s", wait)
+            flashMid("$head\n${errText(e)}\nRetrying automatically in ${wait / 1000} s", wait)
             pv.postDelayed(retryRun, wait)
         } else flashMid("$head\n${errText(e)}\nRetrying automatically…", 10000)
     }
