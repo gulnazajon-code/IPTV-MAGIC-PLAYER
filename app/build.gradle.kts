@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "app.iptv"
     compileSdk = 36
-    defaultConfig { applicationId = "app.iptv"; minSdk = 23; targetSdk = 35; versionCode = 26; versionName = "2.6.0"; manifestPlaceholders["appLabel"] = "IPTV MAGIC PLAYER" }
+    defaultConfig { applicationId = "app.iptv"; minSdk = 23; targetSdk = 35; versionCode = 27; versionName = "2.6.1"; manifestPlaceholders["appLabel"] = "IPTV MAGIC PLAYER" }
     // "dev" = the Apple TV redesign test build: its own app id and name, so it installs next to the normal MifaTV
     buildTypes {
         create("dev") {
@@ -15,9 +15,9 @@ android {
 
 }
 dependencies {
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
-    implementation("androidx.media3:media3-ui:1.11.1")
+    implementation("androidx.media3:media3-exoplayer:1.4.0")
+    implementation("androidx.media3:media3-exoplayer-hls:1.4.0")
+    implementation("androidx.media3:media3-ui:1.4.0")
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.core:core:1.13.1")
     implementation("com.caverock:androidsvg-aar:1.4")
