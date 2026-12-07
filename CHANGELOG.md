@@ -252,3 +252,9 @@ Audio delay fixes:
 ## Device info v1.4
 - User-Agent now reports four readable fields: ANDROID/ANDROID TV, manufacturer, product/model, and Android release version (for example Android 14).
 - Uses Build.MANUFACTURER, Build.PRODUCT, Build.MODEL, and Build.VERSION.RELEASE instead of showing only the SDK integer.
+
+
+## Device identity format v1.5
+- Simplified playback User-Agent to exactly three fields: ANDROID/ANDROID TV, Android model, and Android release version.
+- Manufacturer/brand is intentionally omitted as requested.
+- Example: ANDROID; XS97 X-618; Android 12.0

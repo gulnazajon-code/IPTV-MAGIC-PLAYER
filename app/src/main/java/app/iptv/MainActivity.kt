@@ -333,33 +333,17 @@ class MainActivity : Activity() {
 
     // A clear User-Agent lets Flussonic access logs distinguish this player and the real Android device.
     private fun playbackDeviceLabel(): String {
-        val manufacturer = android.os.Build.MANUFACTURER
-            .replace(Regex("[^A-Za-z0-9._ -]"), "")
-            .trim().ifBlank { "Unknown" }
         val model = android.os.Build.MODEL
             .replace(Regex("[^A-Za-z0-9._ -]"), "")
-            .trim().ifBlank { "Unknown" }
-        val product = android.os.Build.PRODUCT
-            .replace(Regex("[^A-Za-z0-9._ -]"), "")
-            .trim()
+            .trim().ifBlank { "Android-device" }
         val release = android.os.Build.VERSION.RELEASE
             .replace(Regex("[^A-Za-z0-9._-]"), "")
             .ifBlank { "Unknown" }
-
-        // Include product + model where useful (many TV boxes expose the product name separately).
-        val deviceModel = if (product.isNotBlank() &&
-            !product.equals(model, ignoreCase = true) &&
-            !model.contains(product, ignoreCase = true)) {
-            "$product $model"
-        } else {
-            model
-        }.take(64)
-
         val uiMode = (getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType
         val isTv = uiMode == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
             packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
         val kind = if (isTv) "ANDROID TV" else "ANDROID"
-        return "$kind; $manufacturer; $deviceModel; Android $release"
+        return "$kind; $model; Android $release"
     }
 
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
