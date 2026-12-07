@@ -271,6 +271,38 @@ class MainActivity : Activity() {
     // small cards (notices, the channel number) drop in: fade + 12 px slide, 240 ms
     fun popIn(v: View) { v.animate().cancel(); if (!ui.animOn()) { v.alpha = 1f; v.translationY = 0f; return }; v.alpha = 0f; v.translationY = -px(12f); v.animate().alpha(1f).translationY(0f).setDuration(240).setInterpolator(ui.EASE).start() }
 
+
+    // If the previous launch crashed, show its exact stack trace inside the app.
+    // The user can copy it without ADB, Android Studio or a computer connection.
+    private fun showPreviousCrashReport() {
+        val reportFile = File(filesDir, "last_crash.txt")
+        if (!reportFile.exists()) return
+        val report = try { reportFile.readText() } catch (_: Exception) { return }
+        if (report.isBlank()) return
+        val body = TextView(this).apply {
+            text = report
+            textSize = 12f
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(24, 20, 24, 20)
+            setTextIsSelectable(true)
+        }
+        val scroll = ScrollView(this).apply { addView(body) }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Previous crash detected")
+            .setMessage("The previous launch stopped unexpectedly. Copy this report and send it here.")
+            .setView(scroll)
+            .setPositiveButton("Copy report") { _, _ ->
+                try {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("IPTV MAGIC PLAYER crash", report))
+                    Toast.makeText(this, "Crash report copied", Toast.LENGTH_LONG).show()
+                } catch (_: Exception) { }
+            }
+            .setNegativeButton("Close", null)
+            .setNeutralButton("Clear report") { _, _ -> reportFile.delete() }
+            .show()
+    }
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         registerInternetRecovery()
@@ -326,6 +358,7 @@ class MainActivity : Activity() {
         ui = Ui(this, this).apply { visibility = View.GONE }; root.addView(ui, FrameLayout.LayoutParams(-1, -1)); applyAlpha()
         snow = Snow(this).apply { visibility = View.GONE }; root.addView(snow, FrameLayout.LayoutParams(-1, -1))   // above the menus
         setContentView(root); refreshTheme()
+        showPreviousCrashReport()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
         if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)

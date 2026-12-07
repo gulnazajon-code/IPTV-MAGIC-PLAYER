@@ -276,3 +276,10 @@ Audio delay fixes:
 ## Build fix v2.0.2
 - Set minSdk to 23 to satisfy Media3 1.11.1 AAR manifest requirement. This means Android 5.0/5.1 (API 21/22) devices can no longer install this build; Android 6.0+ remains supported.
 - compileSdk remains 36 and targetSdk remains 35.
+
+
+## Crash diagnostics v3.0.3
+- Added an Application-level uncaught-exception handler that writes the previous fatal Java/Kotlin crash to the app's private files directory.
+- On the next launch, the app displays the saved crash report in an in-app dialog with Copy and Clear actions. This is intended for Android TV testing without ADB or Android Studio.
+- Device model, Android release/API level, app version, crashing thread, stack trace and nested causes are recorded.
+- No playback engine, SDK, minSdk or targetSdk changes in this diagnostic patch.
