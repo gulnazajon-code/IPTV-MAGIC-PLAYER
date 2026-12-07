@@ -258,3 +258,11 @@ Audio delay fixes:
 - Simplified playback User-Agent to exactly three fields: ANDROID/ANDROID TV, Android model, and Android release version.
 - Manufacturer/brand is intentionally omitted as requested.
 - Example: ANDROID; XS97 X-618; Android 12.0
+
+
+## IPTV MAGIC PLAYER 3.0.0 — Media3 upgrade
+- Upgraded Media3 ExoPlayer, HLS and UI artifacts from 1.3.1 to 1.11.1 (latest stable release verified from Android Developers release notes on 2026-12-07).
+- Upgraded Kotlin Gradle plugin to 2.2.0, Android Gradle Plugin to 8.10.1, Gradle wrapper to 8.11.1 and compile/target SDK to 35 for the newer toolchain.
+- HTTP User-Agent now preserves the M3U IPTV compatibility signature and appends this app's device fingerprint, so server logs can still identify IPTV MAGIC PLAYER and the Android model.
+- Audio track selection remains automatic; no unsupported claim is made that this adds AC3 decoding. AC3 playback still depends on a compatible Android decoder or a separately integrated software decoder.
+- Existing retry, device identity, HLS, and channel UI code retained.

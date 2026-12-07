@@ -343,7 +343,7 @@ class MainActivity : Activity() {
         val isTv = uiMode == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
             packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
         val kind = if (isTv) "ANDROID TV" else "ANDROID"
-        return "$kind; $model; Android $release"
+        return "Mozilla/5.0 (m3u-ip.tv 3.1.5) Android ($kind; $model; Android $release; IPTV-MAGIC-PLAYER)"
     }
 
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
