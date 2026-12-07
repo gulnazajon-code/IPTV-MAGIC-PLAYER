@@ -331,21 +331,6 @@ class MainActivity : Activity() {
         if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
     }
 
-    // A clear User-Agent lets Flussonic access logs distinguish this player and the real Android device.
-    private fun playbackDeviceLabel(): String {
-        val model = android.os.Build.MODEL
-            .replace(Regex("[^A-Za-z0-9._ -]"), "")
-            .trim().ifBlank { "Android-device" }
-        val release = android.os.Build.VERSION.RELEASE
-            .replace(Regex("[^A-Za-z0-9._-]"), "")
-            .ifBlank { "Unknown" }
-        val uiMode = (getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType
-        val isTv = uiMode == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
-            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
-        val kind = if (isTv) "ANDROID TV" else "ANDROID"
-        return "$kind; $model; Android $release"
-    }
-
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
     // to refill, so any slow moment on the network ran the buffer dry (seen on a Chromecast HD); start-up time is unchanged
     fun loadControl(): DefaultLoadControl = when (bufIdx) {
@@ -355,16 +340,7 @@ class MainActivity : Activity() {
 
     // builds the player (the buffer size is chosen here)
     fun makePlayer(): ExoPlayer {
-        val playerUa = playbackDeviceLabel()
-        val ds = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setUserAgent(playerUa)
-            .setConnectTimeoutMs(15000)
-            .setReadTimeoutMs(20000)
-            .setDefaultRequestProperties(mapOf(
-                "Accept" to "*/*",
-                "Icy-MetaData" to "1"
-            ))
+        val ds = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("Mozilla/5.0").setConnectTimeoutMs(10000)
         // the audio clock is shifted by the channel's delay; video follows that clock, so the picture moves against the sound
         val rf = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
@@ -402,19 +378,11 @@ class MainActivity : Activity() {
         }
         val p = ExoPlayer.Builder(this, rf.setEnableDecoderFallback(true))
             .setMediaSourceFactory(DefaultMediaSourceFactory(ds))
-            // Use Android's normal media audio route/focus handling. This lets Android TV
-            // negotiate the active HDMI/audio output instead of leaving playback without focus.
-            .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true)
-            .setHandleAudioBecomingNoisy(true)
             .setLoadControl(lcAvd).setLivePlaybackSpeedControl(lsAvd).build()
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()   // subtitles off by default
         p.addListener(object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 pv.removeCallbacks(loadRun); pv.removeCallbacks(retryRun); hideLoading()
-                // Ignore a late error from the channel that was replaced during rapid zapping.
-                val failedItemUrl = player.currentMediaItem?.localConfiguration?.uri?.toString()
-                if (failedItemUrl != null && currentRequestUrl != null &&
-                    failedItemUrl != currentRequestUrl) return
                 // Expired IPTV links may redirect to a warning MP4. Resolve the final URL
                 // and retry it as progressive MP4 rather than as HLS.
                 val failedUrl = currentRequestUrl
@@ -468,8 +436,7 @@ class MainActivity : Activity() {
                 requestMethod = "GET"
                 connectTimeout = 10000
                 readTimeout = 10000
-                setRequestProperty("User-Agent", playbackDeviceLabel())
-                setRequestProperty("Accept", "*/*")
+                setRequestProperty("User-Agent", "Mozilla/5.0")
                 setRequestProperty("Accept", "video/mp4,video/*,*/*")
                 connect()
             }
@@ -492,7 +459,7 @@ class MainActivity : Activity() {
         val head = cur?.let { "${it.num}: ${it.name}" } ?: "Stream"
         if (retryN < MAX_RETRY) {
             val wait = minOf(30000L, 2500L shl retryN); retryN++
-            flashMid("$head\n${errText(e)}\nRetrying automatically in ${wait / 1000} s", wait)
+            flashMid("$head\n${errText(e)}\nRetry $retryN of $MAX_RETRY in ${wait / 1000} s", wait)
             pv.postDelayed(retryRun, wait)
         } else flashMid("$head\n${errText(e)}\nRetrying automatically…", 10000)
     }
@@ -1084,7 +1051,7 @@ class MainActivity : Activity() {
                 dir.listFiles()?.forEach { it.delete() }
                 val f = java.io.File(dir, "MifaTV-update.apk")
                 val cn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", playbackDeviceLabel())
+                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", "MifaTV")
                 if (cn.responseCode != 200) throw Exception("Download failed (${cn.responseCode})")
                 val total = cn.contentLength.toLong(); var got = 0L; var last = -1
                 cn.inputStream.use { ins -> f.outputStream().use { out ->
