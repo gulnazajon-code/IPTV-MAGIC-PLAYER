@@ -266,3 +266,8 @@ Audio delay fixes:
 - HTTP User-Agent now preserves the M3U IPTV compatibility signature and appends this app's device fingerprint, so server logs can still identify IPTV MAGIC PLAYER and the Android model.
 - Audio track selection remains automatic; no unsupported claim is made that this adds AC3 decoding. AC3 playback still depends on a compatible Android decoder or a separately integrated software decoder.
 - Existing retry, device identity, HLS, and channel UI code retained.
+
+
+## Build fix v2.0.1
+- Set compileSdk to 36 because Media3 1.11.1 declares Android API 36 as its minimum compile SDK.
+- Kept targetSdk at 35 to avoid unrelated runtime behavior changes while resolving the AAR metadata failure.
