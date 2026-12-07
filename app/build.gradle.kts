@@ -1,7 +1,7 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "app.iptv"
-    compileSdk = 36
+    compileSdk = 35
     defaultConfig { applicationId = "app.iptv"; minSdk = 23; targetSdk = 35; versionCode = 31; versionName = "3.0.3"; manifestPlaceholders["appLabel"] = "IPTV MAGIC PLAYER" }
     // "dev" = the Apple TV redesign test build: its own app id and name, so it installs next to the normal MifaTV
     buildTypes {
