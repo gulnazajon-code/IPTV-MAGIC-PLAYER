@@ -259,27 +259,9 @@ Audio delay fixes:
 - Manufacturer/brand is intentionally omitted as requested.
 - Example: ANDROID; XS97 X-618; Android 12.0
 
+## 2.6.0 (Android TV compatibility update)
 
-## IPTV MAGIC PLAYER 3.0.0 — Media3 upgrade
-- Upgraded Media3 ExoPlayer, HLS and UI artifacts from 1.3.1 to 1.11.1 (latest stable release verified from Android Developers release notes on 2026-12-07).
-- Upgraded Kotlin Gradle plugin to 2.2.0, Android Gradle Plugin to 8.10.1, Gradle wrapper to 8.11.1 and compile/target SDK to 35 for the newer toolchain.
-- HTTP User-Agent now preserves the M3U IPTV compatibility signature and appends this app's device fingerprint, so server logs can still identify IPTV MAGIC PLAYER and the Android model.
-- Audio track selection remains automatic; no unsupported claim is made that this adds AC3 decoding. AC3 playback still depends on a compatible Android decoder or a separately integrated software decoder.
-- Existing retry, device identity, HLS, and channel UI code retained.
-
-
-## Build fix v2.0.1
-- Set compileSdk to 36 because Media3 1.11.1 declares Android API 36 as its minimum compile SDK.
-- Kept targetSdk at 35 to avoid unrelated runtime behavior changes while resolving the AAR metadata failure.
-
-
-## Build fix v2.0.2
-- Set minSdk to 23 to satisfy Media3 1.11.1 AAR manifest requirement. This means Android 5.0/5.1 (API 21/22) devices can no longer install this build; Android 6.0+ remains supported.
-- compileSdk remains 36 and targetSdk remains 35.
-
-
-## Crash diagnostics v3.0.3
-- Added an Application-level uncaught-exception handler that writes the previous fatal Java/Kotlin crash to the app's private files directory.
-- On the next launch, the app displays the saved crash report in an in-app dialog with Copy and Clear actions. This is intended for Android TV testing without ADB or Android Studio.
-- Device model, Android release/API level, app version, crashing thread, stack trace and nested causes are recorded.
-- No playback engine, SDK, minSdk or targetSdk changes in this diagnostic patch.
+- Updated Android Gradle Plugin, Kotlin, Gradle and AndroidX Media3 to stable versions.
+- Set compileSdk 36, targetSdk 35 and minSdk 23 (Android 6.0+; includes Android TV 12).
+- Enabled explicit Media3 media audio attributes, audio-focus handling and noisy-route handling.
+- Retained persistent app-private channel-logo storage and background logo preparation.
