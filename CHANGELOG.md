@@ -239,3 +239,11 @@ Audio delay fixes:
 - Removed the triple-press UP/DOWN shortcut that could jump the channel list to its first/last item during fast navigation.
 - Ignore delayed player errors from a replaced media item, reducing false retries against the newly selected channel.
 - Clarified automatic retry status text.
+
+
+## Device-aware playback v1.3
+- Playback HTTP requests now use a distinctive IPTV-MAGIC-PLAYER User-Agent containing Android TV/Android classification, manufacturer/model and Android SDK level.
+- Applied the same User-Agent to the warning-video redirect resolver and the playlist/metadata URL check that used a generic app identifier.
+- Added explicit Accept header and increased connection timeout to 15 seconds and read timeout to 20 seconds.
+- Updated app version to 2.5.0 and app label to IPTV MAGIC PLAYER.
+- This identifies the client in Flussonic access logs when the origin logs the HTTP User-Agent. It does not guarantee that a stream returning 403/404 will play.

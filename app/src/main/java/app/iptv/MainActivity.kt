@@ -331,6 +331,20 @@ class MainActivity : Activity() {
         if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
     }
 
+    // A clear User-Agent lets Flussonic access logs distinguish this player and the real Android device.
+    private fun playbackDeviceLabel(): String {
+        val model = (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
+            .replace(Regex("[^A-Za-z0-9._ -]"), "")
+            .trim().replace(Regex("\\s+"), " ")
+            .take(48)
+            .ifBlank { "Android-device" }
+        val uiMode = (getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType
+        val isTv = uiMode == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        val kind = if (isTv) "AndroidTV" else "Android"
+        return "IPTV-MAGIC-PLAYER/1.3 ($kind; $model; SDK ${android.os.Build.VERSION.SDK_INT})"
+    }
+
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
     // to refill, so any slow moment on the network ran the buffer dry (seen on a Chromecast HD); start-up time is unchanged
     fun loadControl(): DefaultLoadControl = when (bufIdx) {
@@ -340,7 +354,16 @@ class MainActivity : Activity() {
 
     // builds the player (the buffer size is chosen here)
     fun makePlayer(): ExoPlayer {
-        val ds = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("Mozilla/5.0").setConnectTimeoutMs(10000)
+        val playerUa = playbackDeviceLabel()
+        val ds = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setUserAgent(playerUa)
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(20000)
+            .setDefaultRequestProperties(mapOf(
+                "Accept" to "*/*",
+                "Icy-MetaData" to "1"
+            ))
         // the audio clock is shifted by the channel's delay; video follows that clock, so the picture moves against the sound
         val rf = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
@@ -440,7 +463,8 @@ class MainActivity : Activity() {
                 requestMethod = "GET"
                 connectTimeout = 10000
                 readTimeout = 10000
-                setRequestProperty("User-Agent", "Mozilla/5.0")
+                setRequestProperty("User-Agent", playbackDeviceLabel())
+                setRequestProperty("Accept", "*/*")
                 setRequestProperty("Accept", "video/mp4,video/*,*/*")
                 connect()
             }
@@ -1055,7 +1079,7 @@ class MainActivity : Activity() {
                 dir.listFiles()?.forEach { it.delete() }
                 val f = java.io.File(dir, "MifaTV-update.apk")
                 val cn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", "MifaTV")
+                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", playbackDeviceLabel())
                 if (cn.responseCode != 200) throw Exception("Download failed (${cn.responseCode})")
                 val total = cn.contentLength.toLong(); var got = 0L; var last = -1
                 cn.inputStream.use { ins -> f.outputStream().use { out ->
