@@ -247,3 +247,8 @@ Audio delay fixes:
 - Added explicit Accept header and increased connection timeout to 15 seconds and read timeout to 20 seconds.
 - Updated app version to 2.5.0 and app label to IPTV MAGIC PLAYER.
 - This identifies the client in Flussonic access logs when the origin logs the HTTP User-Agent. It does not guarantee that a stream returning 403/404 will play.
+
+
+## Device info v1.4
+- User-Agent now reports four readable fields: ANDROID/ANDROID TV, manufacturer, product/model, and Android release version (for example Android 14).
+- Uses Build.MANUFACTURER, Build.PRODUCT, Build.MODEL, and Build.VERSION.RELEASE instead of showing only the SDK integer.
