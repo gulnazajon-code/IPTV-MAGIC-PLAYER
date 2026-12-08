@@ -233,3 +233,9 @@ Audio delay fixes:
 - Live-channel playback now retries continuously with capped exponential backoff instead of stopping after five attempts.
 - When Android reports that an Internet network becomes available, the currently selected channel is retried immediately.
 - Retry callbacks are unregistered when the Activity is destroyed.
+
+
+## Stability v1.2
+- Removed the triple-press UP/DOWN shortcut that could jump the channel list to its first/last item during fast navigation.
+- Ignore delayed player errors from a replaced media item, reducing false retries against the newly selected channel.
+- Clarified automatic retry status text.
