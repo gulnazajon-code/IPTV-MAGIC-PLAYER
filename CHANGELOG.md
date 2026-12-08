@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.4 — Stream info and a reliable Internet recovery
+- **Stream info panel** (new `StreamInfo.kt`): for the channel that is playing it shows the video size, codec, frame rate and bitrate, the audio format (AAC-LC / HE-AAC / AC-3 / E-AC-3 / MP3 / ...), channels, sample rate and bitrate, the network type and the measured speed, and the device (maker, model, Android version and API level).
+- Settings > Playback > **Stream Info**: Off / Auto (a few seconds after a channel starts, default) / Always. A new **Stream Info** remote action (Red by default, changeable in Remote Buttons) shows it on demand.
+- About now lists **Device** and **Android** (version and API level) on every device, TV or phone.
+- Fixed: the Internet watcher never started, because `ACCESS_NETWORK_STATE` was missing from the manifest (the error was swallowed). It is declared now, so a channel restarts by itself the moment the Internet is back.
+- Recovery now also covers a channel that is only buffering (no error shown), restarts live channels at the live edge, ignores network changes while the app is in the background, and shows a "No internet" notice while waiting.
+- A channel that stays in buffering for 25 s without an error is restarted.
+- Fixed: the retry pause could overflow after many retries and turn into an instant retry loop; it is now 2.5 s, 5 s, 10 s, 20 s, then 30 s for as long as the channel stays selected. The notice no longer prints "of 2147483647".
+- `catch (_: Exception)` replaced by a named parameter everywhere (the underscore form is not accepted by Kotlin 1.9).
+
 ## 2.4.3 — Android phone touch compatibility
 - Keep the existing Android TV menu, screens, channel logic, and player implementation.
 - On touchscreen phones, launch the same 16:9 TV interface in landscape orientation.
@@ -233,9 +243,3 @@ Audio delay fixes:
 - Live-channel playback now retries continuously with capped exponential backoff instead of stopping after five attempts.
 - When Android reports that an Internet network becomes available, the currently selected channel is retried immediately.
 - Retry callbacks are unregistered when the Activity is destroyed.
-
-
-## Stability v1.2
-- Removed the triple-press UP/DOWN shortcut that could jump the channel list to its first/last item during fast navigation.
-- Ignore delayed player errors from a replaced media item, reducing false retries against the newly selected channel.
-- Clarified automatic retry status text.

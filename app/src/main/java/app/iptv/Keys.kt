@@ -23,6 +23,7 @@ val KEY_ACTS = listOf(
     KeyAct("pause", "Play / Pause", "Pauses the channel and plays it again.", listOf(K.KEYCODE_MEDIA_PLAY_PAUSE)),
     KeyAct("fwd", "Skip Forward 30 s", "Jumps 30 seconds ahead, when the channel allows it.", listOf(K.KEYCODE_MEDIA_FAST_FORWARD)),
     KeyAct("rew", "Skip Back 30 s", "Jumps 30 seconds back, when the channel allows it.", listOf(K.KEYCODE_MEDIA_REWIND)),
+    KeyAct("streaminfo", "Stream Info", "Shows the bitrate, audio format, network speed and the device (model, Android version) for a few seconds.", listOf(K.KEYCODE_PROG_RED)),
 )
 
 // buttons that can't be added: Back and the numbers keep their own jobs, volume and Home belong to the TV

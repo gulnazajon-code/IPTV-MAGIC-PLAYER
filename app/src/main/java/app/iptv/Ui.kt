@@ -973,8 +973,8 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         // facts list, label left and value right, like Apple TV's Settings > General > About
         val facts = listOf("Made By" to "MifaTV", "Price" to "Free, no ads", "Licence" to "Open source (MIT)",
             "Library" to "${a.sources.size} playlists · ${a.sources.toList().flatMap { a.epgUrls(it) }.distinct().size} TV guides",
-            "This TV" to "${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}")
-        val fh = 54 * U; y += 4 * U
+            "Device" to StreamInfo.deviceName(), "Android" to "${android.os.Build.VERSION.RELEASE} · API ${android.os.Build.VERSION.SDK_INT}")
+        val fh = 50 * U; y += 4 * U
         facts.forEachIndexed { i, (k, v) ->
             if (i > 0) fill(c, x, y, iw, U, HAIR)
             txt(c, k, x, y + fh / 2, iw * 0.4f, 26f, SEC); txt(c, v, x + iw, y + fh / 2, iw * 0.6f, 26f, WHITE, 500, Paint.Align.RIGHT)
@@ -1516,9 +1516,20 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             }
             touch(); invalidate(); return true
         }
-        // Deliberately no triple-tap-to-edge shortcut: rapid UP/DOWN presses must
-        // continue moving one channel at a time and must never jump the list to an end.
-        if (up || dn) { tapN = 0; tapK = k; tapAt = e.eventTime }
+        // three quick taps of UP / DOWN in the channel list (and the guide's channel column) jump to the top / bottom on screen.
+        // Holding the key (repeats) never counts, so fast scrolling and a couple of ordinary taps still move row by row.
+        if ((up || dn) && !side && (mode == 1 || mode == 2 && col == 1) && a.shown.isNotEmpty()) {
+            tapN = if (e.repeatCount > 0) 0 else if (k == tapK && e.eventTime - tapAt < 180) tapN + 1 else 1
+            tapK = k; tapAt = e.eventTime
+            if (tapN >= 3) {
+                tapN = 0
+                val old = sel
+                sel = if (up == REVERSED) a.shown.lastIndex else 0   // reversed order draws index 0 at the bottom
+                jumpFrom(old)
+                if (mode == 2) progI = defProg()
+                touch(); invalidate(); return true
+            }
+        }
         if (!(up || dn || lf || rt || ok)) return super.onKeyDown(k, e)
         if ((up || dn) && !side && e.repeatCount > 0 && (mode == 1 || mode == 2 && col == 1)) {   // holding the key stops at the list's end; a fresh press goes round
             val nx = sel + if (up) dir else -dir
