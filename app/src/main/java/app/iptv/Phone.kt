@@ -159,10 +159,21 @@ fun MainActivity.phoneLocalize(html: String): String {
         )
         else -> emptyMap()
     }
-    if (dict.isEmpty()) return html
+    // Reuse the central app dictionary as well, so the phone web screens and TV UI
+    // cannot drift into separate translations.
+    val sharedKeys = listOf(
+        "Guide", "Search channels…", "No channel selected", "Close", "Playlist name", "EPG URL (optional)",
+        "Add M3U playlist", "Enter playlist URL", "Add", "Add Xtream Codes", "Username", "Connect",
+        "Enter server, username and password", "No playlist added", "channels", "Added to favorites",
+        "Removed from favorites", "Update available", "Ready to install", "Check now", "Starting...",
+        "Downloading EPG...", "Reading EPG...", "Updating EPG...", "EPG updated", "Reminder removed"
+    )
+    val shared = sharedKeys.mapNotNull { key -> tr(key).takeIf { it != key }?.let { key to it } }.toMap()
+    val phoneDict = dict + shared
+    if (phoneDict.isEmpty()) return html
     fun translateSegment(segment: String, inScript: Boolean = false): String {
         var out = segment
-        for ((from, to) in dict.entries.sortedByDescending { it.key.length }) {
+        for ((from, to) in phoneDict.entries.sortedByDescending { it.key.length }) {
             val pattern = if (inScript) {
                 Regex("(?<![A-Za-z0-9_$])" + Regex.escape(from) + "(?![A-Za-z0-9_$])")
             } else Regex(Regex.escape(from))

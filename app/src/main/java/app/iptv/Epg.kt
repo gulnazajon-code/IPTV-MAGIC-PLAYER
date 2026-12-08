@@ -206,11 +206,11 @@ fun MainActivity.importEpg(u: String, f: File) {
 fun MainActivity.ensureEpg(urls: List<String>, force: Boolean, download: Boolean = true) {
     if (urls.isEmpty()) return
     if (epgJobs.getAndIncrement() == 0) epgFailed = false
-    epgNow = "Starting..."; epgCnt = 0; ui.postInvalidate()
+    epgNow = tr("Starting..."); epgCnt = 0; ui.postInvalidate()
     try {
         val dl = urls.filter { force || !epgAt.containsKey(it) }
         if (download && dl.isNotEmpty()) {
-            epgNow = if (dl.size == 1) "Downloading EPG..." else "Downloading ${dl.size} EPG files..."; ui.postInvalidate()
+            epgNow = if (dl.size == 1) tr("Downloading EPG...") else "${tr("Downloading EPG...")} (${dl.size})"; ui.postInvalidate()
             fetch(dl, "e", force, epgMaxAge())
         }
         // numbered against every EPG in every playlist, so "3 of 8" matches what you set up (each playlist's call only sees its own)
@@ -220,7 +220,7 @@ fun MainActivity.ensureEpg(urls: List<String>, force: Boolean, download: Boolean
                 val f = File(filesDir, "e" + hx(u))
                 if (f.exists()) {
                     val i = all.indexOf(u)
-                    epgNow = if (all.size <= 1 || i < 0) "Reading EPG..." else "Reading EPG ${i + 1} of ${all.size}..."; epgCnt = 0; ui.postInvalidate()
+                    epgNow = if (all.size <= 1 || i < 0) tr("Reading EPG...") else "${tr("Reading EPG...")} ${i + 1}/${all.size}"; epgCnt = 0; ui.postInvalidate()
                     importEpg(u, f); epgAt[u] = f.lastModified()
                 }
             }
@@ -233,10 +233,10 @@ fun MainActivity.ensureEpg(urls: List<String>, force: Boolean, download: Boolean
 
 // the grey line under "Update EPG now" in Settings
 fun MainActivity.epgStatus(): String = when {
-    epgJobs.get() > 0 -> epgNow.ifEmpty { "Updating EPG..." } + (if (epgCnt > 0) "  \u00b7  $epgCnt programmes" else "")
-    epgFailed -> "Some EPG downloads failed. OK tries again"
-    epgDoneAt > 0 -> "EPG up to date (updated ${hm.format(epgDoneAt)})"
-    else -> "Download the EPG again right now"
+    epgJobs.get() > 0 -> epgNow.ifEmpty { tr("Updating EPG...") } + (if (epgCnt > 0) "  \u00b7  $epgCnt programmes" else "")
+    epgFailed -> tr("Some EPG downloads failed. OK tries again")
+    epgDoneAt > 0 -> "${tr("EPG up to date")} (${hm.format(epgDoneAt)})"
+    else -> tr("Download the EPG again right now")
 }
 
 // loads the channel lists of the other playlists (no guide), so favorites from all playlists show up before the slow guide import
@@ -282,7 +282,7 @@ fun MainActivity.checkEpg(force: Boolean = false) {
         try {
             Thread.currentThread().priority = Thread.MIN_PRIORITY
             ensureEpg(old, true); epgChanged()
-            if (force) runOnUiThread { flash("EPG updated") }
+            if (force) runOnUiThread { flash(tr("EPG updated")) }
         } catch (e: Exception) {} finally { epgBusy = false }
     }.start()
 }

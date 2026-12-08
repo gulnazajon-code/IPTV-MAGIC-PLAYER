@@ -182,12 +182,12 @@ class MainActivity : Activity() {
     fun clearMid() { msg.removeCallbacks(hideMsg); msg.visibility = View.GONE }
     // sleep timer: closes the app after the chosen time; a warning shows 1 minute before and any button cancels it
     var sleepMin = 0; var sleepWarned = false
-    val sleepWarn = Runnable { sleepWarned = true; flash("Sleep timer: closing in 1 minute. Press any button to cancel", 60000) }
+    val sleepWarn = Runnable { sleepWarned = true; flash(tr("Sleep timer: closing in 1 minute. Press any button to cancel"), 60000) }
     val sleepRun = Runnable { if (sleepMin > 0) exitApp() }
     fun setSleep(m: Int) {
         pv.removeCallbacks(sleepWarn); pv.removeCallbacks(sleepRun); sleepWarned = false; sleepMin = m
-        if (m > 0) { pv.postDelayed(sleepWarn, m * 60_000L - 60_000L); pv.postDelayed(sleepRun, m * 60_000L); flash("Sleep timer: $m min", 2000) }
-        else flash("Sleep timer off", 2000)
+        if (m > 0) { pv.postDelayed(sleepWarn, m * 60_000L - 60_000L); pv.postDelayed(sleepRun, m * 60_000L); flash("${tr("Sleep timer:")} $m min", 2000) }
+        else flash(tr("Sleep timer off"), 2000)
     }
     var themeIdx = 0   // saved theme, index into THEMES (the redesign uses a new key: the old theme list no longer exists)
     var blurOn = false   // Settings > Blur behind menus
@@ -448,7 +448,7 @@ class MainActivity : Activity() {
                 pv.removeCallbacks(loadRun)
                 if (st == Player.STATE_BUFFERING) { if (!errShown) pv.postDelayed(loadRun, 700) } else hideLoading()
                 if (st == Player.STATE_READY) { retryN = 0; if (errShown) { errShown = false; clearMid() } }
-                if (st == Player.STATE_ENDED && catchupProg != null) { cur?.let { flash("Catch-up ended, back to live", 2500); play(it) } }
+                if (st == Player.STATE_ENDED && catchupProg != null) { cur?.let { flash(tr("Catch-up ended, back to live"), 2500); play(it) } }
             }
         })
         return p
@@ -528,7 +528,7 @@ class MainActivity : Activity() {
         val curId = sources.getOrNull(act)?.id
         val l = sources.filter { it.id != id }; val e = epgs.filter { it.owner != id }
         sources = l; epgs = e; saveSrcs(l); saveEpgs(e)
-        flash("Removed: ${s.name}", 2500)
+        flash("${tr("Removed:")} ${s.name}", 2500)
         if (l.isEmpty()) { ui.close(); settings(); return }
         if (curId == id) activate(0, true) else { act = maxOf(0, l.indexOfFirst { it.id == curId }); prefs.edit().putInt("act", act).apply() }
         ui.plSel = ui.plSel.coerceIn(0, l.size); ui.invalidate()
@@ -849,7 +849,7 @@ class MainActivity : Activity() {
 
     // hidden channels found in the playlists loaded so far (current one first), by number
     fun hiddenList(): List<Ch> = (channels.asSequence() + chCache.values.asSequence().flatten()).filter { it.url in hidden }.distinctBy { it.url }.sortedBy { it.num }.toList()
-    fun unhide(c: Ch) { toggle(hidden, "hidden", c.url); selectGroup(grp, true); flash("Unhidden: ${c.name}", 2000) }
+    fun unhide(c: Ch) { toggle(hidden, "hidden", c.url); selectGroup(grp, true); flash("${tr("Unhidden:")} ${c.name}", 2000) }
 
     fun toggle(set: HashSet<String>, key: String, u: String) { if (!set.remove(u)) set.add(u); prefs.edit().putStringSet(key, HashSet(set)).apply() }
 
@@ -902,7 +902,7 @@ class MainActivity : Activity() {
                 pv.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 (pv.videoSurfaceView?.parent as? ViewGroup)?.clipChildren = false; pv.clipChildren = false   // a real 4:3 stream's frame is narrower than the screen
                 pv.videoSurfaceView?.apply { scaleX = if (arMode == 1 || arMode == 2) 4f / 3f else 1f; scaleY = if (arMode == 1 || arMode == 3) 4f / 3f else 1f }
-                flash("Aspect ratio: ${arNames[arMode]}", 1500)
+                flash("${tr("Aspect ratio:")} ${arNames[arMode]}", 1500)
                 return
             }
             if (i == 3) {
@@ -913,7 +913,7 @@ class MainActivity : Activity() {
                     val p = pos(); avdUs = ms * 1000L
                     if (player.isCurrentMediaItemSeekable) player.seekTo(p) else player.seekToDefaultPosition()
                 }
-                flash("Audio delay: ${avdName(ms)}" + if (Math.abs(ms) >= 3000) "\nThe picture may pause while it catches up" else "", 2500)
+                flash("${tr("Audio delay:")} ${avdName(ms)}" + if (Math.abs(ms) >= 3000) "\n${tr("The picture may pause while it catches up")}" else "", 2500)
                 return
             }
             val text = i == 1; val type = if (text) C.TRACK_TYPE_TEXT else C.TRACK_TYPE_AUDIO
@@ -1135,14 +1135,14 @@ class MainActivity : Activity() {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
                 // first time only: Android wants you to allow this app to install apps
-                flash("Allow MifaTV to install apps, then go back and press OK again", 5000)
+                flash(tr("Allow MifaTV to install apps, then go back and press OK again"), 5000)
                 startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")))
                 return
             }
             val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
             startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: Exception) { flash("Could not open the installer: ${e.message}", 5000) }
+        } catch (e: Exception) { flash("${tr("Could not open the installer:")} ${e.message}", 5000) }
     }
 
     fun now(c: Ch): Prog? { val t = System.currentTimeMillis(); return progsOf(c).firstOrNull { t >= it.start && t < it.stop } }
@@ -1191,13 +1191,13 @@ class MainActivity : Activity() {
     fun playCatchup(c: Ch, p: Prog) {
         val u = catchupUrl(c, p)
         logErr("CATCHUP URL: $u")
-        if (u == null) { flash("Catch-up is not available for this channel", 3000); return }
+        if (u == null) { flash(tr("Catch-up is not available for this channel"), 3000); return }
         startPlay(c, u, p)
     }
 
     fun skip(ms: Long) {
         if (player.isCurrentMediaItemSeekable) { player.seekTo(maxOf(0L, pos() + ms)); flash(if (ms > 0) "+${ms / 1000} s" else "${ms / 1000} s", 1000) }
-        else flash("This stream cannot be skipped", 1500)
+        else flash(tr("This stream cannot be skipped"), 1500)
     }
 
     // human readable reason why a stream does not play
@@ -1353,7 +1353,7 @@ class MainActivity : Activity() {
                     sources = sources + Src(sid, nm, url)
                     if (e.text.isNotBlank()) { epgs = epgs + Epg("o_$sid", "$nm EPG", e.text.toString().trim(), false, listOf(sid), sid); saveEpgs(epgs) }
                     saveSrcs(sources); activate(sources.lastIndex, true)
-                } else flash("Enter an M3U URL", 2500)
+                } else flash(tr("Enter an M3U URL"), 2500)
             }), width = 680f, keyboard = true)
     }
 
@@ -1370,7 +1370,7 @@ class MainActivity : Activity() {
                 val u = user.text.toString().trim()
                 val p = pass.text.toString()
                 if (base.isBlank() || u.isBlank() || p.isBlank()) {
-                    flash("Enter Server URL, Username and Password", 3000)
+                    flash(tr("Enter Server URL, Username and Password"), 3000)
                 } else {
                     d.dismiss()
                     val query = "username=${java.net.URLEncoder.encode(u, "UTF-8")}&password=${java.net.URLEncoder.encode(p, "UTF-8")}&type=m3u_plus&output=ts"
@@ -1414,7 +1414,7 @@ class MainActivity : Activity() {
                 }
             } catch (_: Exception) { }
         }
-        flash("No file manager is installed on this Android TV. Install/enable a Files app, then try USB / File again.", 6500)
+        flash(tr("No file manager is installed on this Android TV. Install/enable a Files app, then try USB / File again."), 6500)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
@@ -1527,7 +1527,7 @@ class MainActivity : Activity() {
                 else if (!backLong && (ev.isLongPress || ev.repeatCount >= 5)) { backLong = true   // holding BACK: first every menu closes at once, then the pin goes, then the app exits
                     if (ui.mode != 0) ui.close()
                     else if (catchupProg != null && catchupBar.visibility == View.VISIBLE) catchupBar.close()
-                    else if (pip.ch != null) { unpin(); flash("Unpinned: hold BACK again to exit the app", 3000) } else exitApp() }
+                    else if (pip.ch != null) { unpin(); flash(tr("Unpinned: hold BACK again to exit the app"), 3000) } else exitApp() }
             } else if (ev.action == KeyEvent.ACTION_UP) {
                 if (!backLong) backShort(ev)
                 backLong = false
@@ -1540,7 +1540,7 @@ class MainActivity : Activity() {
     fun backShort(ev: KeyEvent) {
         if (ui.mode != 0) { ui.onKeyDown(KeyEvent.KEYCODE_BACK, ev); return }
         if (catchupProg != null && catchupBar.visibility == View.VISIBLE) { catchupBar.close(); return }   // BACK first closes the seek bar (and cancels a jump you haven't confirmed)
-        if (catchupProg != null) { cur?.let { flash("Back to live", 1500); play(it) }; return }
+        if (catchupProg != null) { cur?.let { flash(tr("Back to live"), 1500); play(it) }; return }
         // with a channel pinned, BACK swaps with it (on its own "pinned" notice: back to the channel before)
         if (pip.ch != null && !held()) { swapPin(); return }
         confirmExit()
@@ -1563,7 +1563,7 @@ class MainActivity : Activity() {
     override fun onKeyDown(k: Int, e: KeyEvent): Boolean {
         // Swap Pinned also works over the info that shows for a few seconds after a channel change
         if ((ui.mode == 0 || (ui.mode == 4 && ui.backMode == 0)) && keys.actFor(k)?.id == "swap") {
-            if (pip.ch == null) flash("Nothing pinned: press OK and choose Pin to pin the channel you are watching", 4000) else swapPin(); return true }
+            if (pip.ch == null) flash(tr("Nothing pinned: press OK and choose Pin to pin the channel you are watching"), 4000) else swapPin(); return true }
         if (ui.mode != 0) { ui.requestFocus(); return ui.onKeyDown(k, e) }
         // Physical channel keys must change channels even while Catch-up is playing.
         when (keys.actFor(k)?.id) {

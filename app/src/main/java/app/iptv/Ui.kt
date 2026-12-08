@@ -483,7 +483,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         catSel = catActive(); plSel = plActive(); touch(); if (pl) plTip()
     }
     // the first 3 times the Playlists panel opens, a notice says what holding OK does there
-    fun plTip() { val n = a.prefs.getInt("plTip", 0); if (n < 3 && a.sources.isNotEmpty()) { a.prefs.edit().putInt("plTip", n + 1).apply(); a.flash("Playlists: hold OK on a playlist to move or remove it", 4000) } }
+    fun plTip() { val n = a.prefs.getInt("plTip", 0); if (n < 3 && a.sources.isNotEmpty()) { a.prefs.edit().putInt("plTip", n + 1).apply(); a.flash(a.tr("Playlists: hold OK on a playlist to move or remove it"), 4000) } }
 
     override fun onDraw(c: Canvas) {
         beginShapes(this)
@@ -1511,7 +1511,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         if (mode == 12 && rbSub == 2) {   // waiting for a button: whatever comes next is added to the selected action
             val act = keyRows().getOrNull(rbSel)?.act
             if (e.repeatCount == 0 && act != null) {
-                if (!keyUsable(k)) a.flash("That button can't be used here", 2000)
+                if (!keyUsable(k)) a.flash(a.tr("That button can't be used here"), 2000)
                 else { val from = a.keys.add(act, k); a.flash(keyLabel(k) + (if (from != null) " moved from ${from.name}" else " added"), 2500); rbSub = 0 }
             }
             touch(); invalidate(); return true
@@ -1628,7 +1628,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
                 (up || dn) && rbSub == 1 -> rbOpt = 1 - rbOpt
                 up || dn -> { val r = step(if (bkF) -1 else rbSel, if (up) -1 else 1, rows.size, e, true); bkF = r < 0; if (r >= 0) rbSel = r }
                 ok && rbSub == 1 -> if (rbOpt == 0) rbSub = 2 else { a.keys.reset(r?.act); a.flash("${r?.label} reset", 2000); rbSub = 0 }
-                ok && r?.reset == true -> { a.keys.reset(null); a.flash("All buttons reset", 2000) }
+                ok && r?.reset == true -> { a.keys.reset(null); a.flash(a.tr("All buttons reset"), 2000) }
                 ok && r?.act != null -> { rbSub = 1; rbOpt = 0 }
             }
         } else if (mode == 13) {

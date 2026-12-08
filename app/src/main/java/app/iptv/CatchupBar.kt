@@ -112,7 +112,7 @@ class CatchupBar(ctx: Context, val a: MainActivity) : View(ctx) {
     }
     fun nudge(dir: Int, rep: Int) {
         val p = a.player; val dur = p.duration
-        if (dur <= 0 || !p.isCurrentMediaItemSeekable) { a.flash("This stream cannot be skipped", 1500); return }
+        if (dur <= 0 || !p.isCurrentMediaItemSeekable) { a.flash(a.tr("This stream cannot be skipped"), 1500); return }
         val step = if (rep >= 20) 60_000L else if (rep >= 8) 30_000L else 10_000L   // holding the key makes the steps bigger
         val base = if (target >= 0) target else a.pos()
         lastDir = dir

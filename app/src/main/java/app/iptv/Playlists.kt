@@ -146,7 +146,7 @@ fun MainActivity.loadPlaylist(s: Src, refresh: Boolean): List<Ch> = synchronized
             all.addAll(parseM3u(lines.asSequence()).map { c -> c.copy(src = s.id) })
         } catch (e: Exception) {
             logErr("USB playlist read failed: ${e.message ?: e.javaClass.simpleName}")
-            runOnUiThread { flash("Could not read playlist: ${e.message ?: "invalid file"}", 5000) }
+            runOnUiThread { flash("${tr("Could not read playlist:")} ${e.message ?: tr("invalid file")}", 5000) }
         }
     } else if (s.m3u.startsWith("content://")) {
         try {
@@ -161,7 +161,7 @@ fun MainActivity.loadPlaylist(s: Src, refresh: Boolean): List<Ch> = synchronized
             all.addAll(parseM3u(lines.asSequence()).map { c -> c.copy(src = s.id) })
         } catch (e: Exception) {
             logErr("USB playlist read failed: ${e.message ?: e.javaClass.simpleName}")
-            runOnUiThread { flash("Could not read USB playlist: ${e.message ?: "access denied"}", 5000) }
+            runOnUiThread { flash("${tr("Could not read USB playlist:")} ${e.message ?: tr("access denied")}", 5000) }
         }
     } else {
         for (f in fetch(listOf(s.m3u), "l", refresh, plMaxAge())) {

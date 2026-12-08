@@ -19,7 +19,7 @@ fun MainActivity.hasRem(c: Ch, p: Prog) = remKey(c, p) in reminders()
 
 fun MainActivity.toggleRem(c: Ch, p: Prog) {
     val s = HashSet(reminders()); val k = remKey(c, p)
-    if (!s.remove(k)) { s.add(k); flash("Reminder set: ${remTitle(p.title)} at ${hm.format(p.start)}, every time it's on", 3000) } else flash("Reminder removed", 1500)
+    if (!s.remove(k)) { s.add(k); flash("${tr("Reminder set:")} ${remTitle(p.title)} at ${hm.format(p.start)}, ${tr("every time it's on")}", 3000) } else flash(tr("Reminder removed"), 1500)
     prefs.edit().putStringSet("rem", s).apply()
 }
 
@@ -34,7 +34,7 @@ fun MainActivity.reminderList(): List<RemItem> {
     return reminders().flatMap { k -> remAirings(k, now).map { (c, p) -> RemItem(k, c, p) } }.sortedBy { it.prog.start }
 }
 fun MainActivity.removeRem(k: String) {
-    prefs.edit().putStringSet("rem", HashSet(reminders()) - k).apply(); flash("Reminder removed", 1500)
+    prefs.edit().putStringSet("rem", HashSet(reminders()) - k).apply(); flash(tr("Reminder removed"), 1500)
 }
 
 // the channel of a reminder: the current playlist first, then the other playlists already in memory

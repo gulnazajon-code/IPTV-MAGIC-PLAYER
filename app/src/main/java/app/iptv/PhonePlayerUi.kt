@@ -57,13 +57,13 @@ class PhonePlayerUi(private val a: MainActivity) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val brand = TextView(a).apply {
-            text = "IPTV MAGIC PLAYER"
+            text = "MifaTV"
             setTextColor(Color.WHITE)
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
         }
         header.addView(brand, LinearLayout.LayoutParams(0, dp(42), 1f))
-        val add = actionButton("+ Playlist")
+        val add = actionButton("+ " + a.tr("Playlists"))
         add.setOnClickListener { showAddPlaylistChooser() }
         header.addView(add)
         val settings = actionButton("⋮")
@@ -92,7 +92,7 @@ class PhonePlayerUi(private val a: MainActivity) {
                 }
             }
         }
-        val guide = actionButton("Guide")
+        val guide = actionButton(a.tr("Guide"))
         guide.setOnClickListener { showGuide() }
         row.addView(guide, LinearLayout.LayoutParams(dp(68), dp(40)).apply { leftMargin = dp(6) })
         val playPause = actionButton("Ⅱ")
@@ -104,7 +104,7 @@ class PhonePlayerUi(private val a: MainActivity) {
         panel.addView(row)
 
         search = EditText(a).apply {
-            hint = "Search channels…"
+            hint = a.tr("Search channels…")
             setSingleLine(true)
             textSize = 15f
             setTextColor(Color.WHITE)
@@ -142,7 +142,7 @@ class PhonePlayerUi(private val a: MainActivity) {
                 a.toggleFav(channel.url)
                 if (a.grp == 0) a.selectGroup(0, true)
                 refresh()
-                Toast.makeText(a, if (channel.url in a.favs) "Added to favorites" else "Removed from favorites", Toast.LENGTH_SHORT).show()
+                Toast.makeText(a, if (channel.url in a.favs) a.tr("Added to favorites") else a.tr("Removed from favorites"), Toast.LENGTH_SHORT).show()
             }
             true
         }
@@ -159,35 +159,35 @@ class PhonePlayerUi(private val a: MainActivity) {
     private fun showGuide() {
         val channel = a.cur ?: a.shown.firstOrNull()
         if (channel == null) {
-            android.app.AlertDialog.Builder(a).setMessage("No channel selected").setPositiveButton("OK", null).show()
+            android.app.AlertDialog.Builder(a) .setMessage(a.tr("No channel selected")).setPositiveButton(a.tr("OK"), null).show()
             return
         }
         val programs = a.progsOf(channel)
         val now = System.currentTimeMillis()
         val upcoming = programs.filter { it.stop > now }.take(12)
-        val rows = if (upcoming.isEmpty()) listOf("No EPG data for ${channel.name}") else upcoming.map { p ->
+        val rows = if (upcoming.isEmpty()) listOf(a.tr("No EPG data for") + " ${channel.name}") else upcoming.map { p ->
             val start = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(p.start))
             val stop = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(p.stop))
             "$start–$stop  ${p.title}"
         }
         android.app.AlertDialog.Builder(a)
-            .setTitle("Guide · ${channel.name}")
+            .setTitle(a.tr("Guide") + " · ${channel.name}")
             .setItems(rows.toTypedArray()) { _, which ->
                 val selected = upcoming.getOrNull(which)
                 if (selected != null) {
                     val desc = a.descOf(channel, selected)
                     if (desc.isNotBlank()) android.app.AlertDialog.Builder(a)
-                        .setTitle(selected.title).setMessage(desc).setPositiveButton("OK", null).show()
+                        .setTitle(selected.title).setMessage(desc).setPositiveButton(a.tr("OK"), null).show()
                 }
             }
-            .setPositiveButton("Close", null)
+            .setPositiveButton(a.tr("Close"), null)
             .show()
     }
 
     private fun showAddPlaylistChooser() {
         android.app.AlertDialog.Builder(a)
-            .setTitle("Add playlist")
-            .setItems(arrayOf("M3U / M3U8 URL", "Xtream Codes", "Playlist file")) { _, which ->
+            .setTitle(a.tr("Add playlist"))
+            .setItems(arrayOf(a.tr("M3U / M3U8 URL"), "Xtream Codes", a.tr("Playlist file"))) { _, which ->
                 when (which) {
                     0 -> showM3uForm()
                     1 -> showXtreamForm()
@@ -198,8 +198,8 @@ class PhonePlayerUi(private val a: MainActivity) {
 
     private fun showPhoneMenu() {
         android.app.AlertDialog.Builder(a)
-            .setTitle("IPTV MAGIC PLAYER")
-            .setItems(arrayOf("Reload current playlist", "Add playlist", "Choose playlist file")) { _, which ->
+            .setTitle("MifaTV")
+            .setItems(arrayOf(a.tr("Reload current playlist"), a.tr("Add playlist"), a.tr("Choose playlist file"))) { _, which ->
                 when (which) {
                     0 -> if (a.sources.isNotEmpty()) a.activate(a.act, true)
                     1 -> showAddPlaylistChooser()
@@ -228,19 +228,19 @@ class PhonePlayerUi(private val a: MainActivity) {
         }
 
     private fun showM3uForm() {
-        val name = formField("Playlist name")
-        val url = formField("M3U / M3U8 URL")
-        val epg = formField("EPG URL (optional)")
+        val name = formField(a.tr("Playlist name"))
+        val url = formField(a.tr("M3U / M3U8 URL"))
+        val epg = formField(a.tr("EPG URL (optional)"))
         android.app.AlertDialog.Builder(a)
-            .setTitle("Add M3U playlist")
+            .setTitle(a.tr("Add M3U playlist"))
             .setView(formContainer(listOf(name, url, epg)))
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Add", null)
+            .setNegativeButton(a.tr("Cancel"), null)
+            .setPositiveButton(a.tr("Add"), null)
             .create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val m3u = url.text.toString().trim()
-                        if (m3u.isEmpty()) { url.error = "Enter playlist URL"; return@setOnClickListener }
+                        if (m3u.isEmpty()) { url.error = a.tr("Enter playlist URL"); return@setOnClickListener }
                         val sid = a.newId()
                         val nm = name.text.toString().trim().ifEmpty { "Playlist ${a.sources.size + 1}" }
                         a.sources = a.sources + Src(sid, nm, m3u)
@@ -260,15 +260,15 @@ class PhonePlayerUi(private val a: MainActivity) {
     }
 
     private fun showXtreamForm() {
-        val name = formField("Playlist name")
-        val server = formField("Server URL (http://host:port)")
-        val user = formField("Username")
-        val pass = formField("Password", true)
+        val name = formField(a.tr("Playlist name"))
+        val server = formField(a.tr("Server URL (http://host:port)"))
+        val user = formField(a.tr("Username"))
+        val pass = formField(a.tr("Password"), true)
         android.app.AlertDialog.Builder(a)
-            .setTitle("Add Xtream Codes")
+            .setTitle(a.tr("Add Xtream Codes"))
             .setView(formContainer(listOf(name, server, user, pass)))
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Connect", null)
+            .setNegativeButton(a.tr("Cancel"), null)
+            .setPositiveButton(a.tr("Connect"), null)
             .create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -277,7 +277,7 @@ class PhonePlayerUi(private val a: MainActivity) {
                         val u = user.text.toString().trim()
                         val p = pass.text.toString()
                         if (base.isBlank() || u.isBlank() || p.isBlank()) {
-                            server.error = "Enter server, username and password"
+                            server.error = a.tr("Enter server, username and password")
                             return@setOnClickListener
                         }
                         val eu = java.net.URLEncoder.encode(u, "UTF-8")
@@ -303,7 +303,7 @@ class PhonePlayerUi(private val a: MainActivity) {
         if (!::host.isInitialized) return
         binding = true
         try {
-            val sourceNames = if (a.sources.isEmpty()) listOf("No playlist added") else a.sources.map { it.name.ifBlank { it.m3u } }
+            val sourceNames = if (a.sources.isEmpty()) listOf(a.tr("No playlist added")) else a.sources.map { it.name.ifBlank { it.m3u } }
             playlistSpinner.adapter = ArrayAdapter(a, android.R.layout.simple_spinner_dropdown_item, sourceNames)
             if (a.sources.isNotEmpty()) playlistSpinner.setSelection(a.act.coerceIn(0, a.sources.lastIndex), false)
             groupSpinner.adapter = ArrayAdapter(a, android.R.layout.simple_spinner_dropdown_item, a.groups)
@@ -318,11 +318,11 @@ class PhonePlayerUi(private val a: MainActivity) {
         filtered.clear()
         filtered.addAll(a.shown.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.group.lowercase().contains(q) })
         channelAdapter.notifyDataSetChanged()
-        count.text = "${filtered.size} channels"
+        count.text = "${filtered.size} " + a.tr("channels")
     }
 
     private fun actionButton(label: String): Button = Button(a).apply {
-        text = label
+        text = a.tr(label)
         isAllCaps = false
         textSize = 13f
         setTextColor(Color.WHITE)
