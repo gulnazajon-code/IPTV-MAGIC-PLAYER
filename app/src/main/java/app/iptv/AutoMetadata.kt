@@ -106,7 +106,7 @@ private fun MainActivity.automaticLogoIndex(): Map<String, String> {
         idToLogo.forEach { (id, _) -> addAlias(id, id) }
 
         val channelsJson = if (channelsFile.isFile && channelsFile.length() > 100L) {
-            try { org.json.JSONArray(channelsFile.readText(Charsets.UTF_8)) } catch (ignored: Exception) { org.json.JSONArray("[]") }
+            try { org.json.JSONArray(channelsFile.readText(Charsets.UTF_8)) } catch (_: Exception) { org.json.JSONArray("[]") }
         } else org.json.JSONArray("[]")
         for (i in 0 until channelsJson.length()) {
             val item = channelsJson.optJSONObject(i) ?: continue
@@ -197,7 +197,7 @@ fun decodeChannelLogo(file: File): Bitmap? {
             val n = input.read(b)
             if (n <= 0) "" else String(b, 0, n, Charsets.UTF_8).trimStart('\uFEFF', ' ', '\n', '\r', '\t')
         }
-    } catch (ignored: Exception) { "" }
+    } catch (_: Exception) { "" }
 
     if (prefix.contains("<svg", ignoreCase = true) || prefix.startsWith("<?xml", ignoreCase = true)) {
         return try {
@@ -205,7 +205,7 @@ fun decodeChannelLogo(file: File): Bitmap? {
             Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).also { bitmap ->
                 Canvas(bitmap).drawPicture(picture)
             }
-        } catch (ignored: Exception) { null }
+        } catch (_: Exception) { null }
     }
 
     return try {
@@ -215,5 +215,5 @@ fun decodeChannelLogo(file: File): Bitmap? {
         val sample = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 256)
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         BitmapFactory.decodeFile(file.absolutePath, options)
-    } catch (ignored: Exception) { null }
+    } catch (_: Exception) { null }
 }

@@ -1,14 +1,13 @@
-# Changelog
+## 2.4.4 — Stream & Device Diagnostics
 
-## 2.4.4 — Stream info and a reliable Internet recovery
-- **Stream info panel** (new `StreamInfo.kt`): for the channel that is playing it shows the video size, codec, frame rate and bitrate, the audio format (AAC-LC / HE-AAC / AC-3 / E-AC-3 / MP3 / ...), channels, sample rate and bitrate, the network type and the measured speed, and the device (maker, model, Android version and API level).
-- Settings > Playback > **Stream Info**: Off / Auto (a few seconds after a channel starts, default) / Always. A new **Stream Info** remote action (Red by default, changeable in Remote Buttons) shows it on demand.
-- About now lists **Device** and **Android** (version and API level) on every device, TV or phone.
-- Fixed: the Internet watcher never started, because `ACCESS_NETWORK_STATE` was missing from the manifest (the error was swallowed). It is declared now, so a channel restarts by itself the moment the Internet is back.
-- Recovery now also covers a channel that is only buffering (no error shown), restarts live channels at the live edge, ignores network changes while the app is in the background, and shows a "No internet" notice while waiting.
-- A channel that stays in buffering for 25 s without an error is restarted.
-- Fixed: the retry pause could overflow after many retries and turn into an instant retry loop; it is now 2.5 s, 5 s, 10 s, 20 s, then 30 s for as long as the channel stays selected. The notice no longer prints "of 2147483647".
-- `catch (_: Exception)` replaced by a named parameter everywhere (the underscore form is not accepted by Kotlin 1.9).
+- Added a Technical & Device Info action to the channel options and the remote-control INFO key.
+- Displays detected video/audio MIME type and codec, resolution, frame rate, audio channel count/sample rate, declared track bitrates, and Media3 network-bandwidth estimate.
+- Displays Android manufacturer/model, brand, product, Android release/SDK, and app version.
+- Improved internet recovery: a lost network is tracked and the currently selected channel is restarted when connectivity returns.
+- Bitrate values are reported as unavailable when the provider does not publish them; the network estimate is shown separately and is not presented as the exact channel bitrate.
+- Diagnostics are local to the player. Server-side admin reporting requires a configured backend endpoint and is not enabled in this build.
+
+# Changelog
 
 ## 2.4.3 — Android phone touch compatibility
 - Keep the existing Android TV menu, screens, channel logic, and player implementation.

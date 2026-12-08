@@ -973,8 +973,8 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         // facts list, label left and value right, like Apple TV's Settings > General > About
         val facts = listOf("Made By" to "MifaTV", "Price" to "Free, no ads", "Licence" to "Open source (MIT)",
             "Library" to "${a.sources.size} playlists · ${a.sources.toList().flatMap { a.epgUrls(it) }.distinct().size} TV guides",
-            "Device" to StreamInfo.deviceName(), "Android" to "${android.os.Build.VERSION.RELEASE} · API ${android.os.Build.VERSION.SDK_INT}")
-        val fh = 50 * U; y += 4 * U
+            "This TV" to "${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}")
+        val fh = 54 * U; y += 4 * U
         facts.forEachIndexed { i, (k, v) ->
             if (i > 0) fill(c, x, y, iw, U, HAIR)
             txt(c, k, x, y + fh / 2, iw * 0.4f, 26f, SEC); txt(c, v, x + iw, y + fh / 2, iw * 0.6f, 26f, WHITE, 500, Paint.Align.RIGHT)
