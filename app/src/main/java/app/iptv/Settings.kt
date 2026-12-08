@@ -186,7 +186,7 @@ fun MainActivity.settingsItems() = listOf(
     "Within Groups" to FAV_INNER[favInner],
     "Reorder Groups" to "",
     "Remote Buttons" to "",
-    "MifaTV Telegram" to "t.me/F2365510",
+    "App Update" to when (updState) { 1 -> "Checking..."; 3 -> "Update available"; 4 -> "$updPct%"; 5 -> "Ready to install"; 6 -> "Failed"; 2 -> "Up to date"; else -> "Check now" },
     "Error Log" to (if (errLog.isEmpty()) "Empty" else "${errLog.size} entries"),
     "About" to "",
     "Language" to APP_LANGUAGE_NAMES[APP_LANGUAGES.indexOf(appLang()).coerceAtLeast(0)]).map { tr(it.first) to it.second }
@@ -203,7 +203,7 @@ val SET_CATS = listOf(
     SetCat("Playback", "gauge", listOf(5, 6), "Buffering and the sleep timer"),
     SetCat("Playlists & TV Guide", "cal", listOf(7, 8, 9, 10), "When playlists and the TV guide update, and how many days of programmes to keep"),
     SetCat("Favorites", "star", listOf(11, 12, 13), "How favorites are sorted and grouped"),
-    SetCat("App", "info", listOf(15, 16, 17, 18), "Updates, the error log, language and About MifaTV"))
+    SetCat("App", "info", listOf(15, 16, 17, 18), "Check for app updates from GitHub, the error log, language and About MifaTV"))
 // the value shown on a category's row: its most useful setting
 fun MainActivity.catValue(k: Int): String { val s = settingsItems(); return when (k) {
     1 -> s[0].second + " · " + s[1].second; 2 -> s[5].second; 3 -> s[7].second; 4 -> s[11].second; 5 -> s[15].second.ifEmpty { verLabel }; else -> "" } }
@@ -233,7 +233,7 @@ fun MainActivity.settingDesc(i: Int): String = when (i) {
     12 -> if (favSort == 0) "Order of the channels inside each group" else "Only used with Custom groups"
     13 -> if (favSort == 0) "Move the favorite groups up or down" else "Only used with Custom groups"
     14 -> "Choose what the remote's buttons do while watching"
-    15 -> "Open the MifaTV Telegram channel for app updates and support"
+    15 -> when (updState) { 1 -> "Checking GitHub for the latest version..."; 2 -> "You have the latest version. OK checks again"; 3 -> "Update $updTag is available. Press OK to download"; 4 -> "Downloading update: $updPct%"; 5 -> "Download complete. Press OK to install"; 6 -> "$updErr. Press OK to try again"; else -> "Press OK to check GitHub for an app update" }
     16 -> "Recent problems since the app started"
     17 -> "Version, who made MifaTV, the source code and how to support it"
     18 -> "Choose the app language"
@@ -276,7 +276,7 @@ fun MainActivity.settingAct(i: Int, d: Int) {
         12 -> if (favSort == 0) { favInner = (favInner + d + FAV_INNER.size) % FAV_INNER.size; prefs.edit().putInt("favInner", favInner).apply(); applyFavSort() }
         13 -> if (favSort == 0 && d > 0) ui.openFavGroups()
         14 -> if (d > 0) ui.openKeys()
-        15 -> if (d > 0) checkUpdate()
+        15 -> if (d > 0) { when (updState) { 3 -> downloadUpdate(); 5 -> installUpdate(); else -> checkUpdate() } }
         16 -> if (d > 0) ui.openLog()
         17 -> if (d > 0) ui.openAbout()
         18 -> {

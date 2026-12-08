@@ -1047,7 +1047,7 @@ class MainActivity : Activity() {
     // ---- MifaTV updates are announced through the owner's Telegram channel ----
     @Volatile var updState = 0   // 0 not checked, 1 checking, 2 up to date, 3 update available, 4 downloading, 5 ready to install, 6 failed
     @Volatile var updTag = ""; @Volatile var updUrl = ""; @Volatile var updPct = 0; @Volatile var updErr = ""
-    val UPDATE_API = "" // MifaTV updates are announced through Telegram.
+    val UPDATE_API = "https://api.github.com/repos/gulnazajon-code/IPTV-MAGIC-PLAYER/releases/latest"
 
     // "v1.2.0" -> [1, 2, 0]; anything after a "-" (like "-dev") is ignored
     fun verParts(v: String): List<Int> = v.trim().removePrefix("v").removePrefix("V").substringBefore('-').split('.').map { x -> x.filter { it.isDigit() }.toIntOrNull() ?: 0 }
@@ -1060,14 +1060,45 @@ class MainActivity : Activity() {
 
     // silent = the background check: a failed one stays quiet, and a new version is announced once
     fun checkUpdate(silent: Boolean = false) {
-        try {
-            startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/F2365510")))
-        } catch (_: Exception) { flash("Open Telegram: https://t.me/F2365510", 6000) }
+        if (updState == 4) return
+        updState = 1; updErr = ""; updRefresh()
+        Thread {
+            try {
+                val cn = java.net.URL(UPDATE_API).openConnection() as java.net.HttpURLConnection
+                cn.connectTimeout = 12000; cn.readTimeout = 15000
+                cn.setRequestProperty("Accept", "application/vnd.github+json")
+                cn.setRequestProperty("User-Agent", "IPTV-MAGIC-PLAYER-Android")
+                if (cn.responseCode != 200) throw Exception("GitHub HTTP ${cn.responseCode}")
+                val json = cn.inputStream.bufferedReader().use { it.readText() }
+                val release = org.json.JSONObject(json)
+                val tag = release.optString("tag_name", "")
+                val assets = release.optJSONArray("assets") ?: org.json.JSONArray()
+                var apkUrl = ""
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name", "")
+                    if (name.endsWith(".apk", true)) { apkUrl = asset.optString("browser_download_url", ""); break }
+                }
+                if (tag.isBlank() || apkUrl.isBlank()) throw Exception("Release has no APK asset")
+                val local = packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+                updTag = tag; updUrl = apkUrl
+                updState = if (isNewer(tag, local)) 3 else 2
+            } catch (e: Exception) {
+                updErr = e.message ?: "Update check failed"
+                if (!silent) updState = 6 else updState = 0
+                logErr("Update check failed: $updErr")
+            }
+            updRefresh()
+        }.start()
     }
 
-    // quiet check for a newer version: every time the app starts, then about every 12 hours while it is on screen
+    // Check on launch and periodically while the app is running.
     var updStarted = false
-    fun autoCheckUpdate() { /* MifaTV updates are managed by the owner via Telegram. */ }
+    fun autoCheckUpdate() {
+        if (updStarted || updState == 1 || updState == 4 || updState == 5) return
+        updStarted = true
+        checkUpdate(true)
+    }
     val updTick: Runnable = object : Runnable { override fun run() { autoCheckUpdate(); pv.postDelayed(this, 3600_000L) } }
 
     fun downloadUpdate() {
