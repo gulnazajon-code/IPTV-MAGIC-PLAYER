@@ -46,7 +46,7 @@ import org.json.JSONObject
 // settings panel (Settings screen): rows, headings, descriptions and what each row does; the drawing is in Ui.drawSettings
 // Supported interface languages. Preference is stored on the TV.
 val APP_LANGUAGES = listOf("ru", "tg", "en", "zh")
-val APP_LANGUAGE_NAMES = listOf("Русский", "Тоҷикӣи", "English", "中文")
+val APP_LANGUAGE_NAMES = listOf("Русский", "Тоҷикӣ", "English", "中文")
 fun MainActivity.appLang(): String = prefs.getString("appLanguage", "en") ?: "en"
 fun MainActivity.tr(s: String): String {
     val lang = appLang()
