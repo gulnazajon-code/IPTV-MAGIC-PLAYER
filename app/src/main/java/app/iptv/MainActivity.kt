@@ -28,7 +28,6 @@ import android.util.Xml
 import android.view.*
 import android.widget.*
 import androidx.media3.common.*
-import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -79,47 +78,6 @@ class MainActivity : Activity() {
     // Some IPTV servers redirect an expired HLS URL to an MP4 warning video.
     // Resolve that redirect once and let Media3 play the final MP4 URL as progressive media.
     var currentRequestUrl: String? = null
-    // Live stream diagnostics populated from Media3's actual decoder input formats.
-    @Volatile private var videoFormatInfo = "Not detected"
-    @Volatile private var audioFormatInfo = "Not detected"
-    @Volatile private var bandwidthInfo = "Not measured"
-    @Volatile private var videoBitrateInfo = "Unknown"
-    @Volatile private var audioBitrateInfo = "Unknown"
-    @Volatile private var streamStateInfo = "Idle"
-
-    private fun bitrateLabel(value: Int): String =
-        if (value > 0) String.format(java.util.Locale.US, "%.2f Mbps (%d Kbps)", value / 1_000_000.0, value / 1000)
-        else "Not provided by stream"
-
-    private fun deviceDiagnostics(): String {
-        val model = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
-            .filter { it.isNotBlank() }.distinct().joinToString(" ").ifBlank { "Unknown" }
-        val release = android.os.Build.VERSION.RELEASE ?: "Unknown"
-        val sdk = android.os.Build.VERSION.SDK_INT
-        val appVersion = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "Unknown" } catch (_: Exception) { "Unknown" }
-        return "Device: $model\\nAndroid: $release (SDK $sdk)\\nBrand: ${android.os.Build.BRAND}\\nProduct: ${android.os.Build.PRODUCT}\\nApp: $appVersion"
-    }
-
-    private fun showDiagnostics() {
-        val channel = cur?.let { "${it.num} — ${it.name}" } ?: "No channel selected"
-        val sourceType = when {
-            currentRequestUrl.isNullOrBlank() -> "Unknown"
-            currentRequestUrl!!.substringBefore('?').endsWith(".m3u8", true) -> "HLS playlist (.m3u8)"
-            currentRequestUrl!!.substringBefore('?').endsWith(".mpd", true) -> "MPEG-DASH (.mpd)"
-            currentRequestUrl!!.substringBefore('?').endsWith(".mp4", true) -> "MP4"
-            currentRequestUrl!!.substringBefore('?').endsWith(".ts", true) -> "MPEG-TS"
-            else -> "Detected from stream URL: ${currentRequestUrl!!.substringBefore('?').substringAfterLast('.', "unknown")}"
-        }
-        val details = "CHANNEL\\n$channel\\nSource: $sourceType\\n\\nPLAYBACK\\nStatus: $streamStateInfo\\nVideo: $videoFormatInfo\\nVideo bitrate: $videoBitrateInfo\\nAudio: $audioFormatInfo\\nAudio bitrate: $audioBitrateInfo\\nNetwork estimate: $bandwidthInfo\\n\\nDEVICE\\n${deviceDiagnostics()}\\n\\nNote: bitrate may be unavailable if the provider does not include it in the stream metadata. Network estimate is not the channel's exact bitrate."
-        runOnUiThread {
-            if (isFinishing) return@runOnUiThread
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Channel & Device Information")
-                .setMessage(details)
-                .setPositiveButton("OK", null)
-                .show()
-        }
-    }
     var mp4FallbackTried = false
     var resolvingMp4Fallback = false
     val arNames = arrayOf("Fit", "Zoom", "Wider", "Taller")   // Wider for bars at the sides (4:3 shows), Taller for bars top and bottom (films)
@@ -169,7 +127,6 @@ class MainActivity : Activity() {
     private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
     private var networkRequest: android.net.NetworkRequest? = null
     private var networkRegistered = false
-    @Volatile private var networkWasLost = false
 
     private fun registerInternetRecovery() {
         if (networkRegistered) return
@@ -178,14 +135,9 @@ class MainActivity : Activity() {
             .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .build()
         val callback = object : android.net.ConnectivityManager.NetworkCallback() {
-            override fun onLost(network: android.net.Network) {
-                networkWasLost = true
-                runOnUiThread { if (cur != null) streamStateInfo = "Internet disconnected — waiting for network" }
-            }
             override fun onAvailable(network: android.net.Network) {
                 runOnUiThread {
-                    if (!isFinishing && cur != null && (errShown || networkWasLost)) {
-                        networkWasLost = false
+                    if (!isFinishing && cur != null && errShown) {
                         pv.removeCallbacks(retryRun)
                         retryN = 0
                         errShown = false
@@ -379,6 +331,21 @@ class MainActivity : Activity() {
         if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
     }
 
+    // A clear User-Agent lets Flussonic access logs distinguish this player and the real Android device.
+    private fun playbackDeviceLabel(): String {
+        val model = android.os.Build.MODEL
+            .replace(Regex("[^A-Za-z0-9._ -]"), "")
+            .trim().ifBlank { "Android-device" }
+        val release = android.os.Build.VERSION.RELEASE
+            .replace(Regex("[^A-Za-z0-9._-]"), "")
+            .ifBlank { "Unknown" }
+        val uiMode = (getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType
+        val isTv = uiMode == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        val kind = if (isTv) "ANDROID TV" else "ANDROID"
+        return "$kind; $model; Android $release"
+    }
+
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
     // to refill, so any slow moment on the network ran the buffer dry (seen on a Chromecast HD); start-up time is unchanged
     fun loadControl(): DefaultLoadControl = when (bufIdx) {
@@ -388,7 +355,16 @@ class MainActivity : Activity() {
 
     // builds the player (the buffer size is chosen here)
     fun makePlayer(): ExoPlayer {
-        val ds = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("Mozilla/5.0").setConnectTimeoutMs(10000)
+        val playerUa = playbackDeviceLabel()
+        val ds = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setUserAgent(playerUa)
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(20000)
+            .setDefaultRequestProperties(mapOf(
+                "Accept" to "*/*",
+                "Icy-MetaData" to "1"
+            ))
         // the audio clock is shifted by the channel's delay; video follows that clock, so the picture moves against the sound
         val rf = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
@@ -431,6 +407,10 @@ class MainActivity : Activity() {
         p.addListener(object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 pv.removeCallbacks(loadRun); pv.removeCallbacks(retryRun); hideLoading()
+                // Ignore a late error from the channel that was replaced during rapid zapping.
+                val failedItemUrl = player.currentMediaItem?.localConfiguration?.uri?.toString()
+                if (failedItemUrl != null && currentRequestUrl != null &&
+                    failedItemUrl != currentRequestUrl) return
                 // Expired IPTV links may redirect to a warning MP4. Resolve the final URL
                 // and retry it as progressive MP4 rather than as HLS.
                 val failedUrl = currentRequestUrl
@@ -465,34 +445,10 @@ class MainActivity : Activity() {
             }
             override fun onRenderedFirstFrame() { mainFrame() }
             override fun onPlaybackStateChanged(st: Int) {
-                streamStateInfo = when (st) {
-                    Player.STATE_IDLE -> "Idle"
-                    Player.STATE_BUFFERING -> "Buffering"
-                    Player.STATE_READY -> "Playing / Ready"
-                    Player.STATE_ENDED -> "Ended"
-                    else -> "Unknown"
-                }
                 pv.removeCallbacks(loadRun)
                 if (st == Player.STATE_BUFFERING) { if (!errShown) pv.postDelayed(loadRun, 700) } else hideLoading()
                 if (st == Player.STATE_READY) { retryN = 0; if (errShown) { errShown = false; clearMid() } }
                 if (st == Player.STATE_ENDED && catchupProg != null) { cur?.let { flash("Catch-up ended, back to live", 2500); play(it) } }
-            }
-        })
-        p.addAnalyticsListener(object : AnalyticsListener {
-            override fun onVideoInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?) {
-                val size = if (format.width > 0 && format.height > 0) "${format.width}x${format.height}" else "Resolution unknown"
-                val fps = if (format.frameRate > 0f) String.format(java.util.Locale.US, "%.2f FPS", format.frameRate) else "FPS unknown"
-                videoFormatInfo = "${format.sampleMimeType ?: "Video"} / ${format.codecs ?: "codec unknown"} / $size / $fps"
-                videoBitrateInfo = bitrateLabel(format.bitrate)
-            }
-            override fun onAudioInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?) {
-                val channels = if (format.channelCount > 0) "${format.channelCount} ch" else "channels unknown"
-                val rate = if (format.sampleRate > 0) "${format.sampleRate} Hz" else "sample rate unknown"
-                audioFormatInfo = "${format.sampleMimeType ?: "Audio"} / ${format.codecs ?: "codec unknown"} / $channels / $rate"
-                audioBitrateInfo = bitrateLabel(format.bitrate)
-            }
-            override fun onBandwidthEstimate(eventTime: AnalyticsListener.EventTime, totalLoadTimeMs: Int, totalBytesLoaded: Long, bitrateEstimate: Long) {
-                bandwidthInfo = if (bitrateEstimate > 0) String.format(java.util.Locale.US, "%.2f Mbps", bitrateEstimate / 1_000_000.0) else "Not measured"
             }
         })
         return p
@@ -508,7 +464,8 @@ class MainActivity : Activity() {
                 requestMethod = "GET"
                 connectTimeout = 10000
                 readTimeout = 10000
-                setRequestProperty("User-Agent", "Mozilla/5.0")
+                setRequestProperty("User-Agent", playbackDeviceLabel())
+                setRequestProperty("Accept", "*/*")
                 setRequestProperty("Accept", "video/mp4,video/*,*/*")
                 connect()
             }
@@ -531,7 +488,7 @@ class MainActivity : Activity() {
         val head = cur?.let { "${it.num}: ${it.name}" } ?: "Stream"
         if (retryN < MAX_RETRY) {
             val wait = minOf(30000L, 2500L shl retryN); retryN++
-            flashMid("$head\n${errText(e)}\nRetry $retryN of $MAX_RETRY in ${wait / 1000} s", wait)
+            flashMid("$head\n${errText(e)}\nRetrying automatically in ${wait / 1000} s", wait)
             pv.postDelayed(retryRun, wait)
         } else flashMid("$head\n${errText(e)}\nRetrying automatically…", 10000)
     }
@@ -870,12 +827,12 @@ class MainActivity : Activity() {
     // options bar next to a channel / program. ids: 0 Watch, 1 TV guide, 2 Program info, 3 Channel settings, 4 favorite, 5 hide,
     // 6 watch from start, 7 watch catch-up, 8 remind me. Watch is always first; the TV guide button is only in the channel list
     fun optIds(guide: Boolean, c: Ch? = null, p: Prog? = null): List<Int> {
-        if (!guide) return listOf(0, 1, 2, 3, 4, 5, 9)
+        if (!guide) return listOf(0, 1, 2, 3, 4, 5)
         val now = System.currentTimeMillis()
-        if (p != null && p.start > now) return listOf(0, 2, 8, 3, 4, 5, 9)
+        if (p != null && p.start > now) return listOf(0, 2, 8, 3, 4, 5)
         if (c != null && p != null && canCatchup(c, p))
-            return if (p.stop <= now) listOf(7, 0, 2, 3, 4, 5, 9) else listOf(0, 6, 2, 3, 4, 5, 9)
-        return listOf(0, 2, 3, 4, 5, 9)
+            return if (p.stop <= now) listOf(7, 0, 2, 3, 4, 5) else listOf(0, 6, 2, 3, 4, 5)
+        return listOf(0, 2, 3, 4, 5)
     }
     fun nOpts(guide: Boolean, c: Ch? = null, p: Prog? = null) = optIds(guide, c, p).size
     // label to icon name
@@ -886,7 +843,6 @@ class MainActivity : Activity() {
             4 -> (if (c.url in favs) "Remove from Favorites" else "Add to Favorites") to "star"
             6 -> "Watch from Start" to "back15"; 7 -> "Watch Catch-up" to "back15"
             8 -> (if (p != null && hasRem(c, p)) "Remove Reminder" else "Remind Me") to "bell"
-            9 -> "Technical & Device Info" to "info"
             else -> (if (c.url in hidden) "Unhide Channel" else "Hide Channel") to "hide"
         }
     }
@@ -908,7 +864,6 @@ class MainActivity : Activity() {
             5 -> { toggle(hidden, "hidden", c.url); selectGroup(grp, true) }
             6, 7 -> if (p != null) { ui.close(); playCatchup(c, p); switchTo(c) }
             8 -> if (p != null) toggleRem(c, p)
-            9 -> showDiagnostics()
         }
         ui.invalidate()
     }
@@ -1125,7 +1080,7 @@ class MainActivity : Activity() {
                 dir.listFiles()?.forEach { it.delete() }
                 val f = java.io.File(dir, "MifaTV-update.apk")
                 val cn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", "MifaTV")
+                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", playbackDeviceLabel())
                 if (cn.responseCode != 200) throw Exception("Download failed (${cn.responseCode})")
                 val total = cn.contentLength.toLong(); var got = 0L; var last = -1
                 cn.inputStream.use { ins -> f.outputStream().use { out ->
@@ -1488,10 +1443,6 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
-        if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0 && ev.keyCode == KeyEvent.KEYCODE_INFO) {
-            showDiagnostics()
-            return true
-        }
         if (sleepWarned && ev.action == KeyEvent.ACTION_DOWN) { setSleep(0); return true }
         // while watching (or on the overlay after a channel change) holding OK opens the main menu, so remotes without a Menu
         // button can get there; a short press does OK's own job when it is let go

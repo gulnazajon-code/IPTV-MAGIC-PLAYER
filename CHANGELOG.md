@@ -1,12 +1,3 @@
-## 2.4.4 — Stream & Device Diagnostics
-
-- Added a Technical & Device Info action to the channel options and the remote-control INFO key.
-- Displays detected video/audio MIME type and codec, resolution, frame rate, audio channel count/sample rate, declared track bitrates, and Media3 network-bandwidth estimate.
-- Displays Android manufacturer/model, brand, product, Android release/SDK, and app version.
-- Improved internet recovery: a lost network is tracked and the currently selected channel is restarted when connectivity returns.
-- Bitrate values are reported as unavailable when the provider does not publish them; the network estimate is shown separately and is not presented as the exact channel bitrate.
-- Diagnostics are local to the player. Server-side admin reporting requires a configured backend endpoint and is not enabled in this build.
-
 # Changelog
 
 ## 2.4.3 — Android phone touch compatibility
@@ -242,3 +233,28 @@ Audio delay fixes:
 - Live-channel playback now retries continuously with capped exponential backoff instead of stopping after five attempts.
 - When Android reports that an Internet network becomes available, the currently selected channel is retried immediately.
 - Retry callbacks are unregistered when the Activity is destroyed.
+
+
+## Stability v1.2
+- Removed the triple-press UP/DOWN shortcut that could jump the channel list to its first/last item during fast navigation.
+- Ignore delayed player errors from a replaced media item, reducing false retries against the newly selected channel.
+- Clarified automatic retry status text.
+
+
+## Device-aware playback v1.3
+- Playback HTTP requests now use a distinctive IPTV-MAGIC-PLAYER User-Agent containing Android TV/Android classification, manufacturer/model and Android SDK level.
+- Applied the same User-Agent to the warning-video redirect resolver and the playlist/metadata URL check that used a generic app identifier.
+- Added explicit Accept header and increased connection timeout to 15 seconds and read timeout to 20 seconds.
+- Updated app version to 2.5.0 and app label to IPTV MAGIC PLAYER.
+- This identifies the client in Flussonic access logs when the origin logs the HTTP User-Agent. It does not guarantee that a stream returning 403/404 will play.
+
+
+## Device info v1.4
+- User-Agent now reports four readable fields: ANDROID/ANDROID TV, manufacturer, product/model, and Android release version (for example Android 14).
+- Uses Build.MANUFACTURER, Build.PRODUCT, Build.MODEL, and Build.VERSION.RELEASE instead of showing only the SDK integer.
+
+
+## Device identity format v1.5
+- Simplified playback User-Agent to exactly three fields: ANDROID/ANDROID TV, Android model, and Android release version.
+- Manufacturer/brand is intentionally omitted as requested.
+- Example: ANDROID; XS97 X-618; Android 12.0
