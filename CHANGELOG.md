@@ -1,10 +1,7 @@
-## 2.6.2 playback compatibility patch
-
-- Reset audio-track overrides on every channel change and always keep audio enabled.
-- Automatically select the first supported audio track when a stream exposes audio tracks but none is selected.
-- Apply Android media audio attributes and audio-focus handling.
-- Increase live buffer and HTTP read timeout to better tolerate high-bitrate HLS segment delivery.
-- Existing Media3 decoder fallback remains enabled; actual codec support still depends on the Android device and available decoders.
+## 2.6.2
+- Reset audio-track overrides for each channel so a manual audio selection from a previous stream cannot leave the next channel silent.
+- If an HLS channel exposes audio tracks but none is selected, restore automatic audio-track selection once for that item.
+- This change does not add unsupported audio codecs; actual codec support still depends on the Android device's available decoders.
 
 # Changelog
 

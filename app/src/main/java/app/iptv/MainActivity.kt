@@ -78,6 +78,8 @@ class MainActivity : Activity() {
     // Some IPTV servers redirect an expired HLS URL to an MP4 warning video.
     // Resolve that redirect once and let Media3 play the final MP4 URL as progressive media.
     var currentRequestUrl: String? = null
+    // Reset per-channel audio overrides so a manual track choice on one stream cannot mute the next stream.
+    var audioAutoSelectionResetForItem = false
     var mp4FallbackTried = false
     var resolvingMp4Fallback = false
     val arNames = arrayOf("Fit", "Zoom", "Wider", "Taller")   // Wider for bars at the sides (4:3 shows), Taller for bars top and bottom (films)
@@ -349,10 +351,8 @@ class MainActivity : Activity() {
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
     // to refill, so any slow moment on the network ran the buffer dry (seen on a Chromecast HD); start-up time is unchanged
     fun loadControl(): DefaultLoadControl = when (bufIdx) {
-        // High-bitrate live channels need more runway for segment download jitter.
-        // Keep the minimum and maximum equal so Media3 continuously replenishes the live buffer.
-        1 -> DefaultLoadControl.Builder().setBufferDurationsMs(90000, 90000, 3000, 6000)
-        else -> DefaultLoadControl.Builder().setBufferDurationsMs(60000, 60000, 2500, 5000)
+        1 -> DefaultLoadControl.Builder().setBufferDurationsMs(30000, 30000, 1500, 3000)
+        else -> DefaultLoadControl.Builder().setBufferDurationsMs(20000, 20000, 800, 1500)
     }.build()
 
     // builds the player (the buffer size is chosen here)
@@ -362,7 +362,7 @@ class MainActivity : Activity() {
             .setAllowCrossProtocolRedirects(true)
             .setUserAgent(playerUa)
             .setConnectTimeoutMs(15000)
-            .setReadTimeoutMs(60000)
+            .setReadTimeoutMs(20000)
             .setDefaultRequestProperties(mapOf(
                 "Accept" to "*/*",
                 "Icy-MetaData" to "1"
@@ -405,38 +405,28 @@ class MainActivity : Activity() {
         val p = ExoPlayer.Builder(this, rf.setEnableDecoderFallback(true))
             .setMediaSourceFactory(DefaultMediaSourceFactory(ds))
             .setLoadControl(lcAvd).setLivePlaybackSpeedControl(lsAvd).build()
-        p.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                .build(),
-            true
-        )
-        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)   // subtitles off by default
-            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-            .build()
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()   // subtitles off by default
         p.addListener(object : Player.Listener {
-            // Some IPTV feeds expose several audio groups. If Media3 reports no selected
-            // audio track despite having a supported one, select the first supported track.
             override fun onTracksChanged(tracks: Tracks) {
-                val audioGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-                val hasSelectedAudio = audioGroups.any { group ->
-                    (0 until group.length).any { group.isTrackSelected(it) }
-                }
-                if (!hasSelectedAudio) {
-                    for (group in audioGroups) {
-                        for (i in 0 until group.length) {
-                            if (group.isTrackSupported(i)) {
-                                val params = p.trackSelectionParameters.buildUpon()
-                                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-                                    .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-                                    .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, i))
-                                    .build()
-                                p.trackSelectionParameters = params
-                                return
-                            }
+                // Media3 keeps track-selection parameters when the channel changes. An audio override
+                // from a previous channel can point at a different TrackGroup and leave the new
+                // channel without an active audio renderer. Restore automatic audio selection once
+                // for each item when tracks become available.
+                if (!audioAutoSelectionResetForItem) {
+                    val audioGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+                    if (audioGroups.isNotEmpty()) {
+                        val hasSelectedAudio = audioGroups.any { group ->
+                            (0 until group.length).any { index -> group.isTrackSelected(index) }
                         }
+                        if (!hasSelectedAudio) {
+                            val automatic = player.trackSelectionParameters.buildUpon()
+                                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                                .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                                .build()
+                            player.trackSelectionParameters = automatic
+                            logErr("Audio: restored automatic track selection")
+                        }
+                        audioAutoSelectionResetForItem = true
                     }
                 }
             }
@@ -1196,16 +1186,17 @@ class MainActivity : Activity() {
         if (cp != null) { catchupBar.resetThumbs(); catchupBar.target = -1L; catchupBar.show() } else catchupBar.visibility = View.GONE
         errShown = false; retryN = 0; mp4FallbackTried = false; resolvingMp4Fallback = false
         currentRequestUrl = url
-        hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun)
-        osd.removeCallbacks(hideOsd); osd.visibility = View.GONE
-        val held = cp == null && pip.ch?.url == c.url && !pip.parked   // the pinned channel: it already plays in the corner
-        showHeld(if (held) c else null)
-        // Reset per-channel audio overrides: a manual track choice from the previous
-        // channel must not leave the next channel without its default audio.
+        audioAutoSelectionResetForItem = false
+        // Always start each channel in automatic audio mode. A manually selected track belongs
+        // to the previous stream and must not be carried over to a different HLS playlist.
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
             .build()
+        hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun)
+        osd.removeCallbacks(hideOsd); osd.visibility = View.GONE
+        val held = cp == null && pip.ch?.url == c.url && !pip.parked   // the pinned channel: it already plays in the corner
+        showHeld(if (held) c else null)
         if (held) { player.stop(); player.clearMediaItems() } else {
         val item = MediaItem.Builder().setUri(url).apply {
             // catch-up links have no .m3u8 extension, so tell ExoPlayer it is HLS
