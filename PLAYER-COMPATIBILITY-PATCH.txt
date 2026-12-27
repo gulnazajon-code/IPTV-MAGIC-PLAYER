@@ -1,0 +1,19 @@
+# IPTV MAGIC PLAYER — playback compatibility patch
+
+This patch improves manifest detection for IPTV URLs whose HLS/DASH type is hidden
+behind query strings or tokenized/extension-less URL forms. It retains Media3's
+normal inference for TS/MP4 and unknown URLs, and explicitly marks catch-up URLs
+as HLS as before.
+
+Important: a 10,000 kbps bitrate is not, by itself, a reason for a channel to be
+hidden. It is about 10 Mbps and playback depends on sustained network throughput,
+container/codec/profile/level, device decoder support, and audio codec support.
+This source patch cannot guarantee every provider stream will play on every device.
+
+For a full codec-specific fix, collect the app Error Log entry for one channel
+that has no picture and one that has no sound, plus the stream's codec details
+(video/audio codec, resolution, frame rate, bitrate) from Stream Info or provider
+metadata. Do not share live playlist URLs, usernames, passwords, or tokens.
+
+Build: open the project in Android Studio and build the debug APK. The project
+source was patched, but an APK build is not claimed or verified here.

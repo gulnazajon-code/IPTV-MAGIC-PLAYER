@@ -454,6 +454,25 @@ class MainActivity : Activity() {
         return p
     }
 
+    /**
+     * Explicitly identify common IPTV manifest/container types when the provider
+     * uses extension-less or tokenized URLs. Returning null preserves Media3's
+     * normal content-type inference for ordinary .ts/.mp4 and unknown URLs.
+     */
+    private fun inferStreamMimeType(url: String, isCatchup: Boolean): String? {
+        if (isCatchup) return MimeTypes.APPLICATION_M3U8
+        val u = url.substringBefore('#').lowercase(java.util.Locale.ROOT)
+        val path = try { android.net.Uri.parse(u).lastPathSegment.orEmpty() } catch (_: Exception) { u }
+        return when {
+            ".m3u8" in u || path.endsWith("m3u8") ||
+                Regex("[?&](format|type|output)=hls(?:&|$)").containsMatchIn(u) ->
+                MimeTypes.APPLICATION_M3U8
+            ".mpd" in u || path.endsWith("mpd") -> MimeTypes.APPLICATION_MPD
+            ".ism/manifest" in u || ".isml/manifest" in u -> MimeTypes.APPLICATION_SS
+            else -> null
+        }
+    }
+
     /** Follow HTTP redirects for an expired HLS URL and return it only when the final
      * response is an MP4 warning video. The request is performed off the UI thread. */
     private fun resolveWarningMp4(source: String): String? {
@@ -1167,8 +1186,10 @@ class MainActivity : Activity() {
         showHeld(if (held) c else null)
         if (held) { player.stop(); player.clearMediaItems() } else {
         val item = MediaItem.Builder().setUri(url).apply {
-            // catch-up links have no .m3u8 extension, so tell ExoPlayer it is HLS
-            if (cp != null) setMimeType(MimeTypes.APPLICATION_M3U8)
+            // IPTV providers often hide the media type behind token/query URLs
+            // (for example /live/user/pass/123?token=...); infer it from the
+            // complete URL, not only the final path extension.
+            inferStreamMimeType(url, cp != null)?.let { setMimeType(it) }
         }.build()
         player.setMediaItem(item); player.prepare(); player.playWhenReady = true
         }
