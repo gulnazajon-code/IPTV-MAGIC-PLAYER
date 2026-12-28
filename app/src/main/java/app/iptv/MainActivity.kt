@@ -78,8 +78,6 @@ class MainActivity : Activity() {
     // Some IPTV servers redirect an expired HLS URL to an MP4 warning video.
     // Resolve that redirect once and let Media3 play the final MP4 URL as progressive media.
     var currentRequestUrl: String? = null
-    // Reset per-channel audio overrides so a manual track choice on one stream cannot mute the next stream.
-    var audioAutoSelectionResetForItem = false
     var mp4FallbackTried = false
     var resolvingMp4Fallback = false
     val arNames = arrayOf("Fit", "Zoom", "Wider", "Taller")   // Wider for bars at the sides (4:3 shows), Taller for bars top and bottom (films)
@@ -402,34 +400,14 @@ class MainActivity : Activity() {
             override fun getAdjustedPlaybackSpeed(liveOffsetUs: Long, bufferedDurationUs: Long) =
                 if (avdUs != 0L) 1f else ls.getAdjustedPlaybackSpeed(liveOffsetUs, bufferedDurationUs)
         }
-        val p = ExoPlayer.Builder(this, rf.setEnableDecoderFallback(true))
+        // FFmpeg audio extension fallback. Its AAR must be built against this app's Media3 1.3.1.
+        rf.setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+        val p = ExoPlayer.Builder(this, rf)
             .setMediaSourceFactory(DefaultMediaSourceFactory(ds))
             .setLoadControl(lcAvd).setLivePlaybackSpeedControl(lsAvd).build()
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()   // subtitles off by default
         p.addListener(object : Player.Listener {
-            override fun onTracksChanged(tracks: Tracks) {
-                // Media3 keeps track-selection parameters when the channel changes. An audio override
-                // from a previous channel can point at a different TrackGroup and leave the new
-                // channel without an active audio renderer. Restore automatic audio selection once
-                // for each item when tracks become available.
-                if (!audioAutoSelectionResetForItem) {
-                    val audioGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-                    if (audioGroups.isNotEmpty()) {
-                        val hasSelectedAudio = audioGroups.any { group ->
-                            (0 until group.length).any { index -> group.isTrackSelected(index) }
-                        }
-                        if (!hasSelectedAudio) {
-                            val automatic = player.trackSelectionParameters.buildUpon()
-                                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-                                .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-                                .build()
-                            player.trackSelectionParameters = automatic
-                            logErr("Audio: restored automatic track selection")
-                        }
-                        audioAutoSelectionResetForItem = true
-                    }
-                }
-            }
             override fun onPlayerError(e: PlaybackException) {
                 pv.removeCallbacks(loadRun); pv.removeCallbacks(retryRun); hideLoading()
                 // Ignore a late error from the channel that was replaced during rapid zapping.
@@ -477,6 +455,25 @@ class MainActivity : Activity() {
             }
         })
         return p
+    }
+
+    /**
+     * Explicitly identify common IPTV manifest/container types when the provider
+     * uses extension-less or tokenized URLs. Returning null preserves Media3's
+     * normal content-type inference for ordinary .ts/.mp4 and unknown URLs.
+     */
+    private fun inferStreamMimeType(url: String, isCatchup: Boolean): String? {
+        if (isCatchup) return MimeTypes.APPLICATION_M3U8
+        val u = url.substringBefore('#').lowercase(java.util.Locale.ROOT)
+        val path = try { android.net.Uri.parse(u).lastPathSegment.orEmpty() } catch (_: Exception) { u }
+        return when {
+            ".m3u8" in u || path.endsWith("m3u8") ||
+                Regex("[?&](format|type|output)=hls(?:&|$)").containsMatchIn(u) ->
+                MimeTypes.APPLICATION_M3U8
+            ".mpd" in u || path.endsWith("mpd") -> MimeTypes.APPLICATION_MPD
+            ".ism/manifest" in u || ".isml/manifest" in u -> MimeTypes.APPLICATION_SS
+            else -> null
+        }
     }
 
     /** Follow HTTP redirects for an expired HLS URL and return it only when the final
@@ -1186,21 +1183,16 @@ class MainActivity : Activity() {
         if (cp != null) { catchupBar.resetThumbs(); catchupBar.target = -1L; catchupBar.show() } else catchupBar.visibility = View.GONE
         errShown = false; retryN = 0; mp4FallbackTried = false; resolvingMp4Fallback = false
         currentRequestUrl = url
-        audioAutoSelectionResetForItem = false
-        // Always start each channel in automatic audio mode. A manually selected track belongs
-        // to the previous stream and must not be carried over to a different HLS playlist.
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-            .build()
         hideLoading(); clearMid(); pv.removeCallbacks(retryRun); pv.removeCallbacks(loadRun)
         osd.removeCallbacks(hideOsd); osd.visibility = View.GONE
         val held = cp == null && pip.ch?.url == c.url && !pip.parked   // the pinned channel: it already plays in the corner
         showHeld(if (held) c else null)
         if (held) { player.stop(); player.clearMediaItems() } else {
         val item = MediaItem.Builder().setUri(url).apply {
-            // catch-up links have no .m3u8 extension, so tell ExoPlayer it is HLS
-            if (cp != null) setMimeType(MimeTypes.APPLICATION_M3U8)
+            // IPTV providers often hide the media type behind token/query URLs
+            // (for example /live/user/pass/123?token=...); infer it from the
+            // complete URL, not only the final path extension.
+            inferStreamMimeType(url, cp != null)?.let { setMimeType(it) }
         }.build()
         player.setMediaItem(item); player.prepare(); player.playWhenReady = true
         }
