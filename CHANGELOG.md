@@ -1,3 +1,8 @@
+## 2.7.0
+- FFmpeg audio decoders added (org.jellyfin.media3, GPL-3.0); new Settings > Playback > Audio Decoder (Auto / Software).
+- Stream Info panel is now connected and shows the measured bitrate; new Settings > Playback > Stream Info.
+- TS extractor flags for IPTV streams; audio override is reset on each channel; retry rejoins the live edge.
+
 ## 2.6.2
 - Reset audio-track overrides for each channel so a manual audio selection from a previous stream cannot leave the next channel silent.
 - If an HLS channel exposes audio tracks but none is selected, restore automatic audio-track selection once for that item.

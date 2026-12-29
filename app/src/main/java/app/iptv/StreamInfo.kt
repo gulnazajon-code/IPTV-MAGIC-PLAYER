@@ -18,6 +18,11 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.common.C
+import androidx.media3.common.Timeline
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.TransferListener
 
 /**
  * Stream info panel: shows, for the channel that is playing, the video size / codec / bitrate,
@@ -50,6 +55,60 @@ class StreamInfo(private val a: MainActivity) {
     @Volatile private var measuredBps = 0L
     private var shownUntil = 0L
 
+    // ---- real stream bitrate: bytes downloaded / seconds of media loaded (most TS streams do not declare one)
+    private val bytes = java.util.concurrent.atomic.AtomicLong()
+    private val samples = ArrayDeque<LongArray>()   // [bytes, loaded position ms]
+    private var liveBps = 0L
+
+    val transfer = object : TransferListener {
+        override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+        override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+        override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int) {
+            if (isNetwork) bytes.addAndGet(bytesTransferred.toLong())
+        }
+        override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+    }
+
+    private val sampleRun: Runnable = object : Runnable {
+        override fun run() {
+            sample()
+            view.postDelayed(this, 1000L)
+        }
+    }
+
+    private fun sample() {
+        val p = a.player
+        if (p.playbackState != Player.STATE_READY && p.playbackState != Player.STATE_BUFFERING) return
+        val t = p.currentTimeline
+        val offset = if (t.isEmpty) 0L else t.getWindow(p.currentMediaItemIndex, Timeline.Window()).positionInFirstPeriodMs
+        val pos = offset + p.bufferedPosition
+        val last = samples.lastOrNull()
+        if (last != null && pos < last[1]) samples.clear()
+        samples.addLast(longArrayOf(bytes.get(), pos))
+        while (samples.size > 30) samples.removeFirst()
+        val first = samples.first()
+        val ms = pos - first[1]
+        if (ms >= 3000L) liveBps = (samples.last()[0] - first[0]) * 8000L / ms
+    }
+
+    private fun resetBitrate() { samples.clear(); liveBps = 0L }
+
+    /** "1920x1080 H.265 (HEVC) / AC-3" for the error log */
+    fun formats(): String {
+        val v = a.player.videoFormat
+        val au = a.player.audioFormat
+        val video = if (v == null) "video ?" else "${v.width}x${v.height} ${videoName(v) ?: "?"}"
+        return video + " / " + (if (au == null) "audio ?" else audioName(au))
+    }
+
+    /** names a track type that the stream has but this device cannot decode */
+    private fun unsupported(tracks: androidx.media3.common.Tracks, type: Int): String? {
+        val groups = tracks.groups.filter { it.type == type }
+        if (groups.isEmpty() || groups.any { it.isSupported }) return null
+        val f = groups[0].getTrackFormat(0)
+        return if (type == C.TRACK_TYPE_AUDIO) audioName(f) else videoName(f) ?: "?"
+    }
+
     private val hideRun = Runnable { if (mode != 2) view.visibility = View.GONE }
     private val tickRun: Runnable = object : Runnable {
         override fun run() {
@@ -79,6 +138,8 @@ class StreamInfo(private val a: MainActivity) {
     /** called when a channel starts to play */
     fun onChannelStart() {
         view.text = ""
+        resetBitrate()
+        view.removeCallbacks(sampleRun); view.postDelayed(sampleRun, 1000L)
         if (mode == 1) show(9_000L) else if (mode == 2) show(0)
     }
 
@@ -100,7 +161,11 @@ class StreamInfo(private val a: MainActivity) {
     /** hooks the player's events: called for every new player (makePlayer) */
     fun attach(p: ExoPlayer) {
         p.addListener(object : Player.Listener {
-            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) { if (view.visibility == View.VISIBLE) refresh() }
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                unsupported(tracks, C.TRACK_TYPE_AUDIO)?.let { a.flash(L("No decoder for audio", "Нет декодера звука", "Декодери садо нест") + ": " + it, 6000) }
+                unsupported(tracks, C.TRACK_TYPE_VIDEO)?.let { a.flash(L("This TV cannot decode video", "Телевизор не декодирует видео", "Телевизор видеоро намекушояд") + ": " + it, 6000) }
+                if (view.visibility == View.VISIBLE) refresh()
+            }
             override fun onRenderedFirstFrame() { if (view.visibility == View.VISIBLE) refresh() }
         })
         p.addAnalyticsListener(object : AnalyticsListener {
@@ -150,6 +215,11 @@ class StreamInfo(private val a: MainActivity) {
             au.language?.takeIf { it.isNotBlank() && it != "und" }?.let { parts.add(it) }
             sb.append(parts.joinToString(" · "))
         }
+        sb.append('\n')
+
+        // measured total bitrate (video + audio)
+        sb.append(L("Bitrate", "Битрейт", "Битрейт")).append(": ")
+        sb.append(if (liveBps > 0L) "${liveBps / 1000} kbps" else "…")
         sb.append('\n')
 
         // network

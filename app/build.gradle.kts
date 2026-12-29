@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "app.iptv"
     compileSdk = 34
-    defaultConfig { applicationId = "app.iptv"; minSdk = 21; targetSdk = 34; versionCode = 26; versionName = "2.6.1"; manifestPlaceholders["appLabel"] = "MifaTV" }
+    defaultConfig { applicationId = "app.iptv"; minSdk = 21; targetSdk = 34; versionCode = 27; versionName = "2.7.0"; manifestPlaceholders["appLabel"] = "MifaTV" }
     // "dev" = the Apple TV redesign test build: its own app id and name, so it installs next to the normal MifaTV
     buildTypes {
         create("dev") {
@@ -18,9 +18,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.3.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.3.1")
     implementation("androidx.media3:media3-ui:1.3.1")
-    // Optional native FFmpeg decoder extension. Only enabled when the matching AAR is supplied.
-    val ffmpegAar = file("libs/media3-decoder-ffmpeg-1.3.1.aar")
-    if (ffmpegAar.exists()) implementation(files(ffmpegAar))
+    // FFmpeg audio decoders (MP2, AC-3, E-AC-3, DTS...) for devices without them. License: GPL-3.0
+    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.3.1+2")
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.core:core:1.13.1")
     implementation("com.caverock:androidsvg-aar:1.4")

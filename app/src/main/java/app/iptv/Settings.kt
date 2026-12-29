@@ -214,10 +214,19 @@ fun MainActivity.settingsItems() = listOf(
     "App Update" to when (updState) { 1 -> "Checking..."; 3 -> "Update available"; 4 -> "$updPct%"; 5 -> "Ready to install"; 6 -> "Failed"; 2 -> "Up to date"; else -> "Check now" },
     "Error Log" to (if (errLog.isEmpty()) "Empty" else "${errLog.size} entries"),
     "About" to "",
-    "Language" to APP_LANGUAGE_NAMES[APP_LANGUAGES.indexOf(appLang()).coerceAtLeast(0)]).map { tr(it.first) to it.second }
+    "Language" to APP_LANGUAGE_NAMES[APP_LANGUAGES.indexOf(appLang()).coerceAtLeast(0)],
+    "Stream Info" to streamInfo.modeName(),
+    "Audio Decoder" to (if (prefs.getInt("adec", 0) == 1) "Software" else "Auto")).mapIndexed { i, it -> siTr(it.first) to (if (i >= 19) siTr(it.second) else it.second) }
+
+private fun MainActivity.siTr(s: String): String = when {
+    s == "Audio Decoder" -> when (appLang()) { "ru" -> "Декодер звука"; "tg" -> "Декодери садо"; else -> s }
+    s == "Software" -> when (appLang()) { "ru" -> "Программный"; "tg" -> "Барномавӣ"; else -> s }
+    s == "Stream Info" || s == "Auto" || s == "Always" -> StreamInfo.tr(appLang(), s) ?: s
+    else -> tr(s)
+}
 
 // icon in the little square at the start of each row
-val SETTING_ICONS = listOf("palette", "text", "leaf", "blur", "layers", "gauge", "moon", "refresh", "refresh", "cal", "down", "star", "star", "sliders", "remote", "down", "bug", "info", "globe")
+val SETTING_ICONS = listOf("palette", "text", "leaf", "blur", "layers", "gauge", "moon", "refresh", "refresh", "cal", "down", "star", "star", "sliders", "remote", "down", "bug", "info", "globe", "info", "gauge")
 
 // Settings opens on these categories (Apple TV style, nothing to scroll); OK opens one, BACK comes back.
 // rows = indices into settingsItems. Remote Buttons has one row: it opens its own page straight away.
@@ -225,7 +234,7 @@ class SetCat(val name: String, val icon: String, val rows: List<Int>, val desc: 
 val SET_CATS = listOf(
     SetCat("Remote Buttons", "remote", listOf(14), "Choose what each button on the remote does while watching"),
     SetCat("Appearance", "palette", listOf(0, 1, 2, 3, 4), "Theme, text size, decorations, blur and transparency"),
-    SetCat("Playback", "gauge", listOf(5, 6), "Buffering and the sleep timer"),
+    SetCat("Playback", "gauge", listOf(5, 6, 19, 20), "Buffering and the sleep timer"),
     SetCat("Playlists & TV Guide", "cal", listOf(7, 8, 9, 10), "When playlists and the TV guide update, and how many days of programmes to keep"),
     SetCat("Favorites", "star", listOf(11, 12, 13), "How favorites are sorted and grouped"),
     SetCat("App", "info", listOf(15, 16, 17, 18), "Check for app updates from GitHub, the error log, language and About MifaTV"))
@@ -262,6 +271,12 @@ fun MainActivity.settingDesc(i: Int): String = when (i) {
     16 -> "Recent problems since the app started"
     17 -> "Version, who made MifaTV, the source code and how to support it"
     18 -> "Choose the app language"
+    19 -> StreamInfo.tr(appLang(), "Shows bitrate, audio format, network speed and the device while watching") ?: "Shows bitrate, audio format, network speed and the device while watching"
+    20 -> when (appLang()) {
+        "ru" -> "Если на канале нет звука, выберите «Программный» (применяется после выхода из настроек)"
+        "tg" -> "Агар канал садо надиҳад, «Барномавӣ»-ро интихоб кунед (пас аз баромадан аз танзимот)"
+        else -> "If a channel has no sound, choose Software (applies when you leave Settings)"
+    }
     else -> when (updState) {
         1 -> "Contacting GitHub..."
         2 -> "You have the latest version. OK checks again"
@@ -304,6 +319,8 @@ fun MainActivity.settingAct(i: Int, d: Int) {
         15 -> if (d > 0) { when (updState) { 3 -> downloadUpdate(); 5 -> installUpdate(); else -> checkUpdate() } }
         16 -> if (d > 0) ui.openLog()
         17 -> if (d > 0) ui.openAbout()
+        19 -> streamInfo.cycle(d)
+        20 -> { prefs.edit().putInt("adec", 1 - prefs.getInt("adec", 0)).apply(); bufDirty = true }
         18 -> {
             val k = APP_LANGUAGES.indexOf(appLang()).let { if (it < 0) 2 else it }
             prefs.edit().putString("appLanguage", APP_LANGUAGES[(k + d + APP_LANGUAGES.size) % APP_LANGUAGES.size]).apply()

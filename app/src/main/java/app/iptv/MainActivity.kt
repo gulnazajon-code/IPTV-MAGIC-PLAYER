@@ -43,6 +43,8 @@ import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.PlayerView
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.net.HttpURLConnection
@@ -60,6 +62,7 @@ const val ROW_SCALE = 0.95f // 1.0 = original layout; lower = rows slightly shor
 class MainActivity : Activity() {
     lateinit var root: FrameLayout; lateinit var pv: PlayerView; lateinit var pip: Pip; lateinit var ghost: Box; lateinit var heldV: TextView; lateinit var osd: TextView; lateinit var numV: TextView; lateinit var ui: Ui; lateinit var snow: Snow; lateinit var blurLayer: BlurLayer; lateinit var banner: Banner; lateinit var msg: TextView; lateinit var spin: ProgressBar
     lateinit var player: ExoPlayer; lateinit var prefs: SharedPreferences
+    lateinit var streamInfo: StreamInfo
     lateinit var catchupBar: CatchupBar
     var channels = listOf<Ch>(); var shown = listOf<Ch>(); var groups = listOf("★ Favorites", "All")
     var sources = listOf<Src>(); var epgs = listOf<Epg>(); var act = 0; var grp = 1
@@ -117,6 +120,7 @@ class MainActivity : Activity() {
         if (cur != null) {
             try {
                 player.stop()
+                if (catchupProg == null) player.seekToDefaultPosition()   // rejoin live, not the old position
                 player.prepare()
                 player.playWhenReady = true
             } catch (_: Exception) { }
@@ -325,6 +329,7 @@ class MainActivity : Activity() {
         catchupBar = CatchupBar(this, this).apply { visibility = View.GONE }; root.addView(catchupBar, FrameLayout.LayoutParams(-1, -1))
         ui = Ui(this, this).apply { visibility = View.GONE }; root.addView(ui, FrameLayout.LayoutParams(-1, -1)); applyAlpha()
         snow = Snow(this).apply { visibility = View.GONE }; root.addView(snow, FrameLayout.LayoutParams(-1, -1))   // above the menus
+        streamInfo = StreamInfo(this).apply { load() }; root.addView(streamInfo.view, streamInfo.layoutParams())
         setContentView(root); refreshTheme()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
@@ -359,6 +364,7 @@ class MainActivity : Activity() {
         val ds = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setUserAgent(playerUa)
+            .setTransferListener(streamInfo.transfer)
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000)
             .setDefaultRequestProperties(mapOf(
@@ -402,11 +408,20 @@ class MainActivity : Activity() {
         }
         // FFmpeg audio extension fallback. Its AAR must be built against this app's Media3 1.3.1.
         rf.setEnableDecoderFallback(true)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setExtensionRendererMode(
+                // "Software" puts FFmpeg first: for TVs that claim to play a format but stay silent
+                if (prefs.getInt("adec", 0) == 1) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+        // IPTV TS streams often start mid-GOP or lack access unit delimiters
+        val extractors = DefaultExtractorsFactory().setTsExtractorFlags(
+            DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+            DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS or
+            DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
         val p = ExoPlayer.Builder(this, rf)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(ds))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(ds, extractors))
             .setLoadControl(lcAvd).setLivePlaybackSpeedControl(lsAvd).build()
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()   // subtitles off by default
+        streamInfo.attach(p)
         p.addListener(object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 pv.removeCallbacks(loadRun); pv.removeCallbacks(retryRun); hideLoading()
@@ -506,7 +521,7 @@ class MainActivity : Activity() {
 
     private fun showPlayerError(e: PlaybackException) {
         errShown = true
-        logErr((cur?.name ?: "Stream") + (if (catchupProg != null) " (catch-up)" else "") + ": " + errText(e))
+        logErr((cur?.name ?: "Stream") + (if (catchupProg != null) " (catch-up)" else "") + ": " + errText(e) + " [" + streamInfo.formats() + "]")
         val head = cur?.let { "${it.num}: ${it.name}" } ?: "Stream"
         if (retryN < MAX_RETRY) {
             val wait = minOf(30000L, 2500L shl retryN); retryN++
@@ -1188,6 +1203,9 @@ class MainActivity : Activity() {
         val held = cp == null && pip.ch?.url == c.url && !pip.parked   // the pinned channel: it already plays in the corner
         showHeld(if (held) c else null)
         if (held) { player.stop(); player.clearMediaItems() } else {
+        // an audio track picked by hand on the previous channel must not leave this one silent
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO).setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()
         val item = MediaItem.Builder().setUri(url).apply {
             // IPTV providers often hide the media type behind token/query URLs
             // (for example /live/user/pass/123?token=...); infer it from the
@@ -1196,6 +1214,7 @@ class MainActivity : Activity() {
         }.build()
         player.setMediaItem(item); player.prepare(); player.playWhenReady = true
         }
+        if (held) streamInfo.hide() else streamInfo.onChannelStart()
         // set the new delay on the playback thread after the switch, so the old stream's last frames keep their clock
         val us = avdMs(c) * 1000L; player.createMessage { _, _ -> avdUs = us }.send()
         if (cp == null) {
